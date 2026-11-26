@@ -90,19 +90,26 @@ export const site = {
   ],
 
   /**
-   * Projects are told as a short scroll story.
-   * Each step has text and an optional image (put files in /public and set `image`).
-   * Leave `image` empty to show a labelled placeholder frame.
+   * Projects show as cards (Selected work). "View project" opens the details panel
+   * with the step-by-step story.
+   *  - icon:     "shield" | "icecream" (the app-icon tile on the card)
+   *  - badges:   small tags on the card
+   *  - status:   how people can get it:
+   *              { type: "download", label, href }  → a download button (hidden while href is a [placeholder])
+   *              { type: "private",  label }        → a lock badge, no public link
+   *  - steps:    the story in the details panel. Put screenshots in /public and set `image`.
    */
   projects: [
     {
       index: "01",
       name: "Phend",
+      title: "Phend — Phishing Detector",
       kind: "ML phishing-detection browser extension",
-      links: [
-        { label: "Live demo", href: "[LIVE DEMO URL — replace]" },
-        { label: "GitHub", href: "[GITHUB URL — replace]" },
-      ],
+      summary: "A browser extension that flags phishing sites in real time with machine learning.",
+      icon: "shield",
+      badges: ["Machine learning", "Browser extension"],
+      status: { type: "download", label: "Download .zip", href: "[PHEND ZIP URL — replace]" },
+      links: [{ label: "GitHub", href: "[GITHUB URL — replace]" }],
       steps: [
         {
           title: "The problem",
@@ -124,7 +131,7 @@ export const site = {
         },
         {
           title: "Try it",
-          text: "Install the extension, browse normally, and Phend warns you before you type anything in.",
+          text: "Download the .zip, load it in Chrome as an unpacked extension, and Phend warns you before you type anything in.",
           image: "",
           caption: "[SCREENSHOT: Phend landing page]",
         },
@@ -134,7 +141,12 @@ export const site = {
     {
       index: "02",
       name: "Dan Eric's Grand Ice Cream",
+      title: "Dan Eric's — Admin & POS",
       kind: "Admin & POS system for a real business",
+      summary: "Orders, inventory, flavors and receipts for a real ice-cream shop, in one admin system.",
+      icon: "icecream",
+      badges: ["Real client", "Point of sale"],
+      status: { type: "private", label: "Live · private deployment" },
       links: [
         { label: "GitHub", href: "[GITHUB URL — replace]" },
         { label: "Screenshots", href: "[SCREENSHOTS URL — replace]" },

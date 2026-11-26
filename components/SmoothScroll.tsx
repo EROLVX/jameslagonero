@@ -41,7 +41,15 @@ export default function SmoothScroll() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    // Overlays (e.g. the project details panel) pause page scrolling while open
+    const stop = () => lenis.stop();
+    const start = () => lenis.start();
+    window.addEventListener("scroll-lock", stop);
+    window.addEventListener("scroll-unlock", start);
+
     return () => {
+      window.removeEventListener("scroll-lock", stop);
+      window.removeEventListener("scroll-unlock", start);
       window.removeEventListener("load", refresh);
       gsap.ticker.remove(tick);
       lenis.destroy();
