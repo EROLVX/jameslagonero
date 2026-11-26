@@ -395,7 +395,11 @@ function Status({ status }: { status: Project["status"] }) {
         onClick={(e) => e.stopPropagation()}
         className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-fg transition-colors hover:border-fg"
       >
-        <GitHubLogo className="size-4" />
+        {status.href.includes("github.com") ? (
+          <GitHubLogo className="size-4" />
+        ) : (
+          <ArrowUpRight className="size-4" strokeWidth={2.2} aria-hidden="true" />
+        )}
         {status.label}
       </a>
     );

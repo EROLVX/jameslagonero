@@ -83,12 +83,12 @@ export const site = {
 
   stack: [
     { group: "Languages", items: ["TypeScript", "Python", "PHP", "JavaScript"] },
-    { group: "Frontend", items: ["Next.js", "React", "Tailwind CSS", "HTML/CSS"] },
+    { group: "Frontend", items: ["Next.js", "React", "Tailwind CSS", "Bootstrap", "HTML/CSS"] },
     { group: "Backend", items: ["FastAPI"] },
-    { group: "Database", items: ["SQLite"] },
-    { group: "Machine Learning", items: ["XGBoost", "Random Forest", "LightGBM", "scikit-learn"] },
+    { group: "Database", items: ["Supabase", "SQLite", "MySQL"] },
+    { group: "Machine Learning", items: ["LightGBM", "XGBoost", "Random Forest", "scikit-learn"] },
     { group: "Browser", items: ["Chromium Extension APIs"] },
-    { group: "Tools", items: ["Git / GitHub", "Vercel"] },
+    { group: "Tools", items: ["Git / GitHub", "Vercel", "Render", "Vite"] },
   ],
 
   /**
@@ -100,7 +100,8 @@ export const site = {
    *  - status:   how people can get it:
    *              { type: "download", label, href }  → a download button (hidden while href is a [placeholder])
    *              { type: "private",  label }        → a lock badge, no public link
-   *              { type: "link",     label, href }  → an external link button (e.g. GitHub)
+   *              { type: "link",     label, href }  → an external link button (live site or GitHub)
+   *              { type: "none" }                    → nothing
    *  - steps:    the story in the details panel. Put screenshots in /public and set `image`.
    */
   projects: [
@@ -108,87 +109,96 @@ export const site = {
       index: "01",
       name: "Phend",
       title: "Phend — Phishing Detector",
-      kind: "ML phishing-detection browser extension",
-      summary: "A browser extension that flags phishing sites in real time with machine learning.",
+      kind: "AI phishing-detection browser extension",
+      summary: "Scores every site you visit for phishing in real time, on your device, with an admin dashboard behind it.",
       icon: "shield",
       logo: "/projects/phend-logo.png",
       badges: ["Machine learning", "Browser extension"],
       status: { type: "download", label: "Download .zip", href: "[PHEND ZIP URL — replace]" },
-      links: [{ label: "GitHub", href: "[GITHUB URL — replace]" }],
+      links: [],
       steps: [
         {
           title: "The problem",
           text: "Phishing pages look exactly like the real thing. Most people can't tell until it's too late.",
           image: "",
-          caption: "[SCREENSHOT: a phishing page that looks legitimate]",
+          caption: "A phishing page that looks legitimate",
         },
         {
-          title: "How the model decides",
-          text: "An ensemble of XGBoost, Random Forest and LightGBM scores each site in real time from URL and page features.",
+          title: "How it decides",
+          text: "A LightGBM model, DOM analysis and admin-set rules (trusted domains, blocklist, thresholds) combine into one verdict, shown as a warning overlay, toolbar icon and side panel.",
           image: "",
-          caption: "[DIAGRAM / SCREENSHOT: features → models → score]",
+          caption: "Detection pipeline",
         },
         {
-          title: "The stack",
-          text: "A Chromium extension talks to a FastAPI model service, with a Next.js site around it.",
+          title: "The system behind it",
+          text: "A Chrome MV3 extension in TypeScript and Vite, a FastAPI backend as the single source of truth, a Next.js admin dashboard, and Supabase for auth, data and storage. Hosted on Render and Vercel.",
           image: "",
-          caption: "[SCREENSHOT: extension popup flagging a site]",
+          caption: "Extension, API, dashboard and database",
+        },
+        {
+          title: "Private by design",
+          text: "Page content and browsing history never leave the device. Telemetry is anonymized, every public endpoint is rate-limited, and admin routes need a signed token.",
+          image: "",
+          caption: "Privacy and security",
         },
         {
           title: "Try it",
           text: "Download the .zip, load it in Chrome as an unpacked extension, and Phend warns you before you type anything in.",
           image: "",
-          caption: "[SCREENSHOT: Phend landing page]",
+          caption: "Installing the extension",
         },
       ],
-      tags: ["XGBoost", "Random Forest", "LightGBM", "Next.js", "FastAPI", "Chromium extension"],
+      tags: ["LightGBM", "TypeScript", "Chrome MV3", "FastAPI", "Next.js", "Supabase", "Tailwind", "Recharts", "Vite", "Render", "Vercel"],
     },
     {
       index: "02",
       name: "Dan Eric's Grand Ice Cream",
       title: "Dan Eric's — Admin & POS",
       kind: "Admin & POS system for a real business",
-      summary: "Orders, inventory, flavors and receipts for a real ice-cream shop, in one admin system.",
+      summary: "Orders, inventory, flavors, receipts and sales reports for a real ice-cream shop, in one admin system.",
       icon: "icecream",
       logo: "/projects/icecream-logo.png",
       badges: ["Real client", "Point of sale"],
       status: { type: "private", label: "Live · private deployment" },
-      links: [
-        { label: "GitHub", href: "[GITHUB URL — replace]" },
-        { label: "Screenshots", href: "[SCREENSHOTS URL — replace]" },
-      ],
+      links: [],
       steps: [
         {
           title: "The problem",
-          text: "Orders, inventory, flavors, receipts and reports were spread across paper and memory.",
+          text: "Orders came in by phone, Messenger, SMS and walk-in, while stock, flavors and receipts were tracked by hand.",
           image: "",
-          caption: "[PHOTO / SCREENSHOT: the shop or the old process]",
+          caption: "The old process",
         },
         {
-          title: "One place for everything",
-          text: "A single admin system for orders, inventory, products, flavors, receipts and reports, behind session auth.",
+          title: "One flow for every order",
+          text: "Orders move from Pending to Confirmed, Preparing and Delivered. Delivering an order deducts stock and creates the receipt automatically.",
           image: "",
-          caption: "[SCREENSHOT: admin dashboard]",
+          caption: "Order workflow",
+        },
+        {
+          title: "Reports that matter",
+          text: "A dashboard with daily to lifetime sales, best-selling flavors and sizes, low-stock alerts and sales charts.",
+          image: "",
+          caption: "Sales dashboard",
         },
         {
           title: "Runs anywhere, zero install",
-          text: "PHP 8 + SQLite with a bundled runtime — copy the folder and it runs. Migrated the schema from MySQL to SQLite to make that possible.",
+          text: "PHP 8 and SQLite with a bundled PHP runtime. A PowerShell build script packs it into one zip: unzip, double-click, done. I migrated the schema from MySQL to SQLite to make that possible.",
           image: "",
-          caption: "[SCREENSHOT: POS / receipt screen]",
+          caption: "Portable build",
         },
       ],
-      tags: ["PHP 8", "SQLite", "Session auth", "Portable build", "MySQL → SQLite"],
+      tags: ["PHP 8", "SQLite", "JavaScript", "Chart.js", "PowerShell", "MySQL → SQLite"],
     },
     {
       index: "03",
       name: "QuickServe",
-      title: "QuickServe — Ordering & Queue",
-      kind: "Food ordering, reservations & live queue",
-      summary: "Customers order or reserve from the menu, then watch a live queue until their food is ready. Staff get sales dashboards.",
+      title: "QuickServe — Canteen Kiosk",
+      kind: "Canteen ordering kiosk & live queue",
+      summary: "A canteen ordering kiosk: customers order or reserve, then watch a live queue until their food is ready. Staff get sales dashboards.",
       icon: "shield",
       logo: "/projects/quickserve-logo.png",
       badges: ["Web app", "Live queue"],
-      status: { type: "link", label: "View on GitHub", href: "https://github.com/EROLVX/quickserve" },
+      status: { type: "none" },
       links: [],
       steps: [
         {
@@ -217,6 +227,39 @@ export const site = {
         },
       ],
       tags: ["JavaScript", "PHP API", "Chart.js", "html2canvas", "User accounts"],
+    },
+    {
+      index: "04",
+      name: "VXSTUDIO",
+      title: "VXSTUDIO — Online Store",
+      kind: "Streetwear & coffee online store",
+      summary: "A storefront for streetwear and artisanal coffee, with a product catalogue, cart, search and bundle promos. Live on Vercel.",
+      icon: "shield",
+      logo: "/projects/vxstudio-logo.png",
+      badges: ["Website", "E-commerce"],
+      status: { type: "link", label: "Visit live site", href: "https://vxstudio-seven.vercel.app" },
+      links: [{ label: "GitHub", href: "https://github.com/EROLVX/online-shop" }],
+      steps: [
+        {
+          title: "Wear & brew",
+          text: "One brand, two lines: VX Wear for tees, jerseys and caps, and VX Brew for coffee. The storefront opens on both.",
+          image: "/projects/vxstudio/storefront.jpg",
+          caption: "VXSTUDIO storefront banner",
+        },
+        {
+          title: "Shop the catalogue",
+          text: "A responsive product grid with search, an image viewer, tabs for details, add-to-cart and bundle promos.",
+          image: "/projects/vxstudio/catalogue.jpg",
+          caption: "VX Wear and VX Brew products",
+        },
+        {
+          title: "A brand, not just a page",
+          text: "Consistent product shots and a lookbook make it feel like a real label. FAQs and a contact page with a map round it out.",
+          image: "/projects/vxstudio/lookbook.jpg",
+          caption: "VXSTUDIO lookbook",
+        },
+      ],
+      tags: ["HTML5", "CSS3", "Bootstrap 5", "Leaflet", "Vercel"],
     },
   ],
 
