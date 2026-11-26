@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
-import { site } from "@/content/site";
+import { site, hasCertifications } from "@/content/site";
 
 /** Links shown in the phone menu (the desktop bar keeps the short list in site.nav). */
 const MOBILE_LINKS = [
   { label: "Work", href: "#work" },
   { label: "About", href: "#about" },
   { label: "Skills", href: "#skills" },
-  { label: "Certifications", href: "#certifications" },
+  ...(hasCertifications ? [{ label: "Certifications", href: "#certifications" }] : []),
   { label: "Contact", href: "#contact" },
 ];
 

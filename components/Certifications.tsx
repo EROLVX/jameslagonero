@@ -1,14 +1,14 @@
 import SectionLabel from "./SectionLabel";
-import { site, safeHref } from "@/content/site";
+import { site, safeHref, isPlaceholder } from "@/content/site";
 
 /** CERTIFICATIONS — simple card grid. Replace the [PLACEHOLDERS] in content/site.ts. */
-export default function Certifications() {
+export default function Certifications({ index }: { index: string }) {
   return (
     <section id="certifications" className="relative z-10 bg-bg px-4 py-24 sm:px-6 sm:py-32 lg:px-10">
       <div className="mx-auto max-w-6xl">
-        <SectionLabel index="05" title="Certifications" />
+        <SectionLabel index={index} title="Certifications" />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {site.certifications.map((c, i) => (
+          {site.certifications.filter((c) => !isPlaceholder(c.title)).map((c, i) => (
             <li
               key={i}
               data-reveal

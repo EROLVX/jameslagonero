@@ -8,9 +8,18 @@ import Certifications from "@/components/Certifications";
 import Experience from "@/components/Experience";
 import ContactFooter from "@/components/ContactFooter";
 import Reveals from "@/components/Reveals";
+import { hasCertifications, hasExperience } from "@/content/site";
 
 /** Page order, banner to footer. Each section lives in /components; all text lives in /content/site.ts. */
 export default function Home() {
+  // Certifications / Experience only show once they have real entries (see content/site.ts),
+  // so section numbers are counted from what's actually on the page.
+  let n = 4; // 01 About … 04 Selected work
+  const pad = (x: number) => String(x).padStart(2, "0");
+  const certIndex = hasCertifications ? pad(++n) : "";
+  const expIndex = hasExperience ? pad(++n) : "";
+  const contactIndex = pad(++n);
+
   return (
     <>
       <Nav />
@@ -23,9 +32,9 @@ export default function Home() {
         <Skills />
         <TechStack />
         <Projects />
-        <Certifications />
-        <Experience />
-        <ContactFooter />
+        {hasCertifications && <Certifications index={certIndex} />}
+        {hasExperience && <Experience index={expIndex} />}
+        <ContactFooter index={contactIndex} />
       </main>
       <Reveals />
     </>

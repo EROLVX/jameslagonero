@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP, DESKTOP_MOTION } from "@/lib/gsap";
-import { site, safeHref } from "@/content/site";
+import { site, safeHref, isPlaceholder } from "@/content/site";
 import SectionLabel from "./SectionLabel";
 
 type Project = (typeof site.projects)[number];
@@ -67,7 +67,7 @@ function ProjectStory({ project }: { project: Project }) {
             </h3>
           </div>
           <div className="flex flex-wrap gap-2">
-            {project.links.map((l) => (
+            {project.links.filter((l) => !isPlaceholder(l.href)).map((l) => (
               <a
                 key={l.label}
                 href={safeHref(l.href)}
@@ -117,7 +117,7 @@ function ProjectStory({ project }: { project: Project }) {
                 )}
               </div>
               <div className="md:order-2">
-                <Visual image={s.image} caption={s.caption} />
+                <Visual image={s.image} caption={s.caption} project={project.name} step={i + 1} n={n} title={s.title} />
               </div>
             </li>
           ))}
@@ -127,8 +127,14 @@ function ProjectStory({ project }: { project: Project }) {
   );
 }
 
-/** Screenshot frame. Shows the image if set, otherwise a labelled placeholder. */
-function Visual({ image, caption }: { image: string; caption: string }) {
+/**
+ * Screenshot frame. Shows the image if set; otherwise a clean designed panel
+ * (project name + step title on a dot grid) so the live site never shows "[placeholder]" text.
+ */
+function Visual({ image, caption, project, step, n, title }: {
+  image: string; caption: string; project: string; step: number; n: number; title: string;
+}) {
+  const pad = (x: number) => String(x).padStart(2, "0");
   return (
     <figure className="overflow-hidden rounded-2xl border border-line bg-card transition-transform duration-500 hover:-translate-y-1">
       <div className="flex h-8 items-center gap-1.5 border-b border-line px-3" aria-hidden="true">
@@ -141,8 +147,18 @@ function Visual({ image, caption }: { image: string; caption: string }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt={caption} className="h-full w-full object-cover" loading="lazy" />
         ) : (
-          <div className="grid h-full place-items-center bg-[radial-gradient(circle,var(--line)_1px,transparent_1.5px)] bg-[length:14px_14px] p-6">
-            <figcaption className="max-w-xs text-center text-sm font-medium text-muted">{caption}</figcaption>
+          <div
+            aria-hidden="true"
+            className="relative flex h-full flex-col justify-between bg-[radial-gradient(circle,var(--line)_1px,transparent_1.5px)] bg-[length:14px_14px] p-6 sm:p-8"
+          >
+            <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted">{project}</span>
+            <div>
+              <span className="block text-[clamp(3rem,7vw,5.5rem)] font-black leading-none tracking-[-0.05em] text-accent-text">
+                {pad(step)}
+                <span className="text-[0.35em] text-muted">/{pad(n)}</span>
+              </span>
+              <span className="mt-2 block text-lg font-semibold tracking-[-0.02em] text-fg sm:text-xl">{title}</span>
+            </div>
           </div>
         )}
       </div>

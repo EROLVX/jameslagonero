@@ -178,7 +178,7 @@ export const site = {
   contact: {
     headline: "Let's build something.",
     text: "Open to internships, junior roles and freelance work. The fastest way to reach me is email.",
-    email: "[YOUR EMAIL — replace]",
+    email: "erollagonero@gmail.com",
     socials: [
       { label: "GitHub", href: "[GITHUB URL — replace]" },
       { label: "LinkedIn", href: "[LINKEDIN URL — replace]" },
@@ -196,3 +196,13 @@ export const site = {
 
 /** Placeholder links like "[GITHUB URL — replace]" render as "#" so nothing breaks before you fill them in. */
 export const safeHref = (href: string) => (href.startsWith("[") ? "#" : href);
+
+/** True for text still waiting for real info, e.g. "[CERT TITLE]". */
+export const isPlaceholder = (text: string) => text.trim().startsWith("[");
+
+/**
+ * Sections that are still all placeholders are hidden on the live site.
+ * Fill in a real entry in this file and the section (and its menu link) comes back by itself.
+ */
+export const hasCertifications = site.certifications.some((c) => !isPlaceholder(c.title));
+export const hasExperience = site.experience.some((e) => !isPlaceholder(e.role));

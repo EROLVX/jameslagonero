@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import Logo from "./Logo";
-import { site, safeHref } from "@/content/site";
+import { site, safeHref, isPlaceholder, hasCertifications } from "@/content/site";
 
 /**
  * CONTACT → FOOTER — overlapping sections.
@@ -11,10 +11,12 @@ import { site, safeHref } from "@/content/site";
  * The footer sits underneath (sticky at the bottom, lower z-index),
  * so it's revealed as Contact scrolls away — like lifting a page.
  */
-export default function ContactFooter() {
+export default function ContactFooter({ index }: { index: string }) {
   const root = useRef<HTMLDivElement>(null);
   const { contact } = site;
-  const emailIsPlaceholder = contact.email.startsWith("[");
+  const emailIsPlaceholder = isPlaceholder(contact.email);
+  // Only social links that have been filled in
+  const socials = contact.socials.filter((s) => !isPlaceholder(s.href));
 
   useGSAP(
     () => {
@@ -38,7 +40,7 @@ export default function ContactFooter() {
   const footerLinks = [
     ...site.nav,
     { label: "Skills", href: "#skills" },
-    { label: "Certifications", href: "#certifications" },
+    ...(hasCertifications ? [{ label: "Certifications", href: "#certifications" }] : []),
   ];
 
   return (
@@ -46,7 +48,7 @@ export default function ContactFooter() {
       <section id="contact" aria-labelledby="contact-title" className="relative z-10 bg-bg">
         <div className="contact-card relative isolate flex will-change-transform min-h-[100svh] flex-col justify-between overflow-hidden border-y border-line bg-card px-4 pb-10 pt-28 sm:px-6 lg:px-10">
           <div className="relative mx-auto w-full max-w-6xl py-6">
-            <p className="relative text-xs font-medium uppercase tracking-[0.18em] text-muted">07 — Contact</p>
+            <p className="relative text-xs font-medium uppercase tracking-[0.18em] text-muted">{index} — Contact</p>
             <h2
               id="contact-title"
               className="relative mt-8 text-[clamp(3rem,11vw,10rem)] font-black leading-[0.88] tracking-[-0.055em]"
@@ -66,8 +68,9 @@ export default function ContactFooter() {
                 <span aria-hidden="true">→</span>
               </a>
             </div>
+            {socials.length > 0 && (
             <ul className="flex flex-wrap gap-x-8 gap-y-2 md:justify-end">
-              {contact.socials.map((s) => (
+              {socials.map((s) => (
                 <li key={s.label}>
                   <a
                     href={safeHref(s.href)}
@@ -79,6 +82,7 @@ export default function ContactFooter() {
                 </li>
               ))}
             </ul>
+            )}
           </div>
         </div>
       </section>
