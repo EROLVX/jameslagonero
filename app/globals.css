@@ -1,0 +1,382 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────
+   Design tokens. Change colours here only.
+   Dark is the default; light is fully designed too.
+   ───────────────────────────────────────────── */
+:root,
+[data-theme="dark"] {
+  --bg: #18181b;           /* soft dark grey, not pure black */
+  --fg: #f2f2f0;
+  --muted: #a1a19c;        /* ~6.9:1 on --bg */
+  --line: #2f2f34;
+  --card: #202024;
+  --accent: #ff4d2e;       /* orange-red: fills, dots, focus */
+  --accent-ink: #18181b;   /* text placed on --accent (5.4:1) */
+  --accent-text: #ff4d2e;  /* accent used as text / logo (5.4:1 on --bg) */
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f1;
+  --fg: #0b0b0c;
+  --muted: #55554f;        /* 7.0:1 on --bg */
+  --line: #dcdcd6;
+  --card: #ebebe6;
+  --accent: #ff4d2e;
+  --accent-ink: #18181b;
+  --accent-text: #c4331a;  /* deeper orange so text stays readable on light (5.0:1) */
+  color-scheme: light;
+}
+
+/* Expose tokens as Tailwind colours: bg-bg, text-fg, text-muted, border-line, bg-card, bg-accent … */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ─────────────────────────────────────────────
+   Theme switch animation (components/ThemeToggle.tsx).
+   View Transitions: a clean cross-fade of the whole page.
+   The old theme fades out while the new one fades in, slow enough to
+   feel calm (0.5s), with a soft ease so there's no flash in the middle.
+   ───────────────────────────────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  mix-blend-mode: normal;
+}
+/* The toggle switch (components/ThemeToggle.tsx).
+   Knob slides right in dark mode; its icon swaps sun ↔ moon with a small turn. */
+.theme-switch-knob {
+  transform: translate(0, -50%);
+  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1), background-color 0.3s ease;
+  /* Its own transition layer, so the knob visibly slides during the page cross-fade */
+  view-transition-name: theme-knob;
+}
+[data-theme="dark"] .theme-switch-knob {
+  transform: translate(24px, -50%);
+}
+.theme-switch-sun,
+.theme-switch-moon {
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.theme-switch-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+[data-theme="dark"] .theme-switch-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+[data-theme="dark"] .theme-switch-moon {
+  opacity: 1;
+  transform: none;
+}
+::view-transition-group(theme-knob) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+.theme-switch:focus-visible {
+  outline: none;
+}
+.theme-switch:focus-visible > span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Fallback for browsers without View Transitions: a short colour fade */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, fill 0.5s ease,
+    stroke 0.5s ease !important;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Anchor jumps land below the fixed nav */
+section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+/* Lenis smooth-scroll recommended styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+/* ─────────────────────────────────────────────
+   Difference-blend typography.
+   White text + mix-blend-mode: difference = the text inverts
+   whatever is behind it (page or portrait) in both themes.
+   ───────────────────────────────────────────── */
+.blend {
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+/* Giant display name. Big but comfortable: ~12.5% of the width, and never taller than
+   ~23% of the screen height so it can't crash into the tagline on wide, short screens. */
+.display-name {
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+  font-size: clamp(3rem, min(12.5vw, 23svh), 17rem);
+}
+/* Phones: same two lines as desktop, just smaller ("JAMES EROL" sets the width) */
+@media (max-width: 639px) {
+  .display-name {
+    font-size: min(15.4vw, 11svh);
+  }
+}
+
+/* Halftone photo: greyscale image seen through a grid of dots. */
+.halftone {
+  /* Use a cut-out PNG (transparent background): the dots then only cover you. */
+  filter: grayscale(1) contrast(1.25) brightness(1.08);
+  -webkit-mask-image: radial-gradient(circle, #000 46%, transparent 54%);
+  mask-image: radial-gradient(circle, #000 46%, transparent 54%);
+  -webkit-mask-size: 5px 5px;
+  mask-size: 5px 5px;
+}
+/* Light mode: the pale page shows between the dots and washes the photo out,
+   so use fatter dots and a bit more contrast to keep darks dark. */
+[data-theme="light"] .halftone {
+  filter: grayscale(1) contrast(1.35) brightness(0.95);
+  -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 60%, transparent 68%);
+}
+
+/* ─────────────────────────────────────────────
+   Hero name in light mode: solid black letters (no inversion),
+   with your face showing as white dots inside them (.name-dots overlay).
+   ───────────────────────────────────────────── */
+[data-theme="light"] .hero-name {
+  mix-blend-mode: normal;
+  color: var(--fg);
+}
+.name-dots {
+  display: none;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: right bottom;
+  mask-position: right bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+[data-theme="light"] .name-dots {
+  display: block;
+}
+/* Line the copy up with the real name. The box starts at 42% of the hero's width
+   (it's 58% wide, right-aligned), so shift left by 42/58 of the box = 72.41%. */
+.name-dots-text {
+  left: calc(2vw - 72.4138%);
+  bottom: 3svh;
+  margin: 0;
+}
+@media (max-width: 639px) {
+  /* Phones: the photo box is full width and sits on the bottom edge,
+     and the photo is cropped to fill it (object-fit: cover), so the mask must match. */
+  .name-dots {
+    -webkit-mask-size: cover;
+    mask-size: cover;
+    -webkit-mask-position: 58% 100%;
+    mask-position: 58% 100%;
+  }
+  .name-dots-text {
+    left: 2vw;
+    bottom: 3svh;
+  }
+}
+.name-dots-text .hero-line {
+  color: transparent;
+  /* small, soft grey-white dots: a hint of the face, letters stay solid black */
+  background-image: radial-gradient(circle, rgba(244, 244, 241, 0.42) 28%, transparent 36%);
+  background-size: 5px 5px;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ─────────────────────────────────────────────
+   Custom cursor (components/Cursor.tsx).
+   A white circle in difference mode = inverts what's under it, like the name.
+   ───────────────────────────────────────────── */
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+/* Three states (set by data-mode):
+   default  → small solid dot
+   "link"   → a thin rounded outline that snaps around links & buttons (you still see what you click)
+   "text"   → big solid lens over the giant headings (inverts the letters) */
+.cursor-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 1.5px solid #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease, opacity 0.2s ease, scale 0.2s ease;
+  will-change: transform;
+}
+/* Size comes inline from Cursor.tsx (it wraps the hovered link/button) */
+.cursor-dot[data-mode="link"] {
+  background-color: transparent;
+}
+.cursor-dot[data-mode="text"] {
+  width: 64px;
+  height: 64px;
+}
+/* "hand": over the theme switch only. The circle disappears and a hand pointer shows,
+   fingertip on the mouse position. Still difference-blended, so it's visible in both themes. */
+.cursor-hand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  opacity: 0;
+  /* line the fingertip up with the centre of the cursor */
+  transform: translate(-44%, -12%) scale(0.6);
+  transform-origin: 44% 12%;
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cursor-dot[data-mode="hand"] {
+  width: 0;
+  height: 0;
+  border-width: 0;
+  background-color: transparent;
+}
+.cursor-dot[data-mode="hand"] .cursor-hand {
+  opacity: 1;
+  transform: translate(-44%, -12%) scale(1);
+}
+/* Pressing: the finger pushes down */
+.cursor-dot[data-mode="hand"].is-down .cursor-hand {
+  transform: translate(-44%, -12%) scale(0.85) rotate(-8deg);
+}
+
+/* Press feedback: shrink a little */
+.cursor-dot.is-down {
+  width: 9px;
+  height: 9px;
+}
+.cursor-dot[data-mode="link"].is-down {
+  scale: 0.94;
+}
+.cursor-dot[data-mode="text"].is-down {
+  width: 52px;
+  height: 52px;
+}
+
+/* Scroll cue line */
+@keyframes cue {
+  0%   { transform: scaleY(0); transform-origin: top; }
+  50%  { transform: scaleY(1); transform-origin: top; }
+  51%  { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+.cue-line {
+  animation: cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* ─────────────────────────────────────────────
+   Project scroll stories.
+   Default (phones + reduced motion): steps stack as normal cards.
+   Tablet/desktop with motion allowed: the section pins and steps
+   cross-fade as you scroll (driven by data-active from JS).
+   ───────────────────────────────────────────── */
+.story-step {
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .story {
+    height: calc(var(--steps) * 85svh + 30svh);
+  }
+  .story-sticky {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
+  .story-steps {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+  }
+  .story-step {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(24px);
+    pointer-events: none;
+  }
+  .story-step[data-active="true"] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .story-progress {
+    display: flex;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Reduced motion: switch effects off, show final states.
+   ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hero-pin {
+    position: relative !important;
+  }
+}
