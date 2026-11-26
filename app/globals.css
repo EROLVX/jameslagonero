@@ -324,31 +324,11 @@ html.custom-cursor * {
 
 /* ─────────────────────────────────────────────
    Project card fan (components/Projects.tsx).
-   Each card gets --pos (0 = front, 1 = right, -1 = left) and --apos (|pos|).
-   --spread goes 0 → 1 as the section scrolls in, so the fan opens.
+   Positions and the swap animation are driven by GSAP; CSS only sets the pivot.
    ───────────────────────────────────────────── */
-.fan {
-  --offset: 46%;
-  --spread: 1;
-}
-@media (min-width: 640px) {
-  .fan {
-    --offset: 58%;
-  }
-}
 .fan-card {
-  --t: calc(var(--pos) * var(--spread));
-  transform: translateX(calc(var(--t) * var(--offset)))
-    translateY(calc(var(--apos) * var(--spread) * 28px))
-    rotate(calc(var(--t) * 7deg))
-    scale(calc(1 - var(--apos) * 0.08));
   transform-origin: 50% 100%;
-  opacity: calc(1 - var(--apos) * 0.45);
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
   will-change: transform;
-}
-.fan-card[aria-hidden="true"]:hover {
-  opacity: calc(1 - var(--apos) * 0.25);
 }
 
 /* ─────────────────────────────────────────────

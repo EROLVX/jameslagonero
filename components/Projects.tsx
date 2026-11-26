@@ -19,27 +19,163 @@ const ICONS: Record<string, LucideIcon> = { shield: ShieldCheck, icecream: IceCr
  */
 export default function Projects() {
   const root = useRef<HTMLElement>(null);
+  const fanRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const projects = site.projects;
+  const n = projects.length;
   const [front, setFront] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
-  const n = projects.length;
 
-  // Fan opens with scroll: cards start stacked straight and spread to their places
+  // Animation bookkeeping (refs, so they never cause re-renders)
+  const prevFront = useRef(0);
+  const dirRef = useRef(-1); // last travel direction; -1 at start so the back card peeks on the right
+  const spread = useRef(1); // 0 = stacked, 1 = fanned (opens on scroll)
+  const busy = useRef(false);
+  const reduced = useRef(false);
+
+  /** Where a card sits relative to the front card: 0 = front, +1 = right, -1 = left */
+  const posOf = useCallback(
+    (i: number, f: number) => {
+      if (n === 2) return i === f ? 0 : -dirRef.current; // with two cards, the back one sits opposite the last move
+      let pos = i - f;
+      if (pos > n / 2) pos -= n;
+      if (pos < -n / 2) pos += n;
+      return pos;
+    },
+    [n]
+  );
+
+  /** Resting pose for a card at a given position */
+  const pose = useCallback((pos: number) => {
+    const w = fanRef.current?.clientWidth ?? 400;
+    const offset = w * (window.innerWidth >= 640 ? 0.58 : 0.46);
+    const a = Math.abs(pos);
+    const s = spread.current;
+    return { x: pos * offset * s, y: a * 28 * s, rotation: pos * 7 * s, scale: 1 - a * 0.08, opacity: 1 - a * 0.45 };
+  }, []);
+
+  /** Snap every card to its resting pose (no animation) */
+  const settle = useCallback(
+    (f: number) => {
+      cardRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const pos = posOf(i, f);
+        gsap.set(el, { ...pose(pos), zIndex: 10 - Math.abs(pos) });
+      });
+    },
+    [posOf, pose]
+  );
+
+  // First paint, resizing, and the fan opening as you scroll in
   useGSAP(
     () => {
+      reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      settle(0);
+      const ro = new ResizeObserver(() => {
+        if (!busy.current) settle(prevFront.current);
+      });
+      if (fanRef.current) ro.observe(fanRef.current);
+
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        gsap.from(".fan-spread", {
-          "--spread": 0,
+        const proxy = { s: 0 };
+        spread.current = 0;
+        settle(prevFront.current);
+        gsap.to(proxy, {
+          s: 1,
           ease: "none",
-          scrollTrigger: { trigger: ".fan", start: "top 85%", end: "top 35%", scrub: true },
+          scrollTrigger: { trigger: fanRef.current, start: "top 85%", end: "top 40%", scrub: true },
+          onUpdate: () => {
+            spread.current = proxy.s;
+            if (!busy.current) settle(prevFront.current);
+          },
         });
+        return () => {
+          spread.current = 1;
+        };
       });
+      return () => ro.disconnect();
     },
     { scope: root }
   );
 
-  const go = useCallback((dir: number) => setFront((f) => (f + dir + n) % n), [n]);
+  // The swap: old front lifts and tucks behind; new front glides forward and takes the top halfway through
+  useEffect(() => {
+    const out = prevFront.current;
+    const inn = front;
+    if (out === inn) return;
+    prevFront.current = inn;
+
+    if (reduced.current) {
+      settle(inn);
+      return;
+    }
+
+    busy.current = true;
+    const dir = dirRef.current;
+    const tl = gsap.timeline({
+      onComplete: () => {
+        busy.current = false;
+        settle(inn);
+      },
+    });
+
+    cardRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const pos = posOf(i, inn);
+      const rest = pose(pos);
+      if (i === out) {
+        tl.to(el, { y: -22, scale: 0.97, rotation: -dir * 2, duration: 0.22, ease: "power2.out", overwrite: "auto" }, 0)
+          .set(el, { zIndex: 10 - Math.abs(pos) }, 0.24)
+          .to(el, { ...rest, duration: 0.7, ease: "expo.out" }, 0.22);
+      } else if (i === inn) {
+        tl.set(el, { zIndex: 20 }, 0.24)
+          .to(el, { ...pose(0), duration: 0.8, ease: "expo.out", overwrite: "auto" }, 0.1)
+          .from(el.querySelectorAll("[data-stagger]"), { opacity: 0, y: 10, duration: 0.5, stagger: 0.045, ease: "power2.out" }, 0.3);
+      } else {
+        tl.to(el, { ...rest, duration: 0.7, ease: "expo.out", overwrite: "auto" }, 0);
+      }
+    });
+    return () => {
+      tl.progress(1).kill();
+      busy.current = false;
+    };
+  }, [front, posOf, pose, settle]);
+
+  const go = useCallback(
+    (dir: number) => {
+      dirRef.current = dir;
+      setFront((f) => (f + dir + n) % n);
+    },
+    [n]
+  );
+  const bringForward = (i: number) => {
+    dirRef.current = posOf(i, front) > 0 ? 1 : -1;
+    setFront(i);
+  };
+
+  // Swipe on touch screens: the front card follows your finger, then flicks to the next one
+  const drag = useRef<number | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" || n < 2) return;
+    drag.current = e.clientX;
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (drag.current === null || busy.current) return;
+    const dx = e.clientX - drag.current;
+    const el = cardRefs.current[front];
+    if (el) gsap.set(el, { x: dx * 0.6, rotation: dx * 0.02 });
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (drag.current === null) return;
+    const dx = e.clientX - drag.current;
+    drag.current = null;
+    if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+    else {
+      const el = cardRefs.current[front];
+      if (el) gsap.to(el, { ...pose(0), duration: 0.5, ease: "expo.out" });
+    }
+  };
 
   return (
     <section id="work" ref={root} aria-labelledby="work-title" className="relative z-10 overflow-hidden bg-bg px-4 py-24 sm:px-6 sm:py-32 lg:px-10">
@@ -54,33 +190,31 @@ export default function Projects() {
           )}
         </div>
 
-        {/* The fan. --spread (0 → 1) is animated on scroll; each card's place is derived from it. */}
+        {/* The fan. Card poses are set and animated by GSAP (above). */}
         <div
-          className="fan fan-spread relative mx-auto max-w-[460px] pb-8"
-          style={{ ["--spread" as string]: 1 }}
+          ref={fanRef}
+          className="fan relative mx-auto max-w-[460px] touch-pan-y pb-8"
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") go(1);
             if (e.key === "ArrowLeft") go(-1);
           }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
         >
           {projects.map((p, i) => {
-            // position relative to the front card: 0 = front, 1 = right, -1 = left …
-            let pos = i - front;
-            if (pos > n / 2) pos -= n;
-            if (pos < -n / 2) pos += n;
-            const isFront = pos === 0;
+            const isFront = i === front;
             return (
               <article
                 key={p.name}
+                ref={(el) => {
+                  cardRefs.current[i] = el;
+                }}
                 aria-label={p.name}
                 aria-hidden={!isFront}
-                onClick={() => !isFront && setFront(i)}
+                onClick={() => !isFront && bringForward(i)}
                 className={`fan-card ${isFront ? "relative" : "absolute inset-x-0 top-0 h-full cursor-pointer"}`}
-                style={{
-                  ["--pos" as string]: pos,
-                  ["--apos" as string]: Math.abs(pos),
-                  zIndex: 10 - Math.abs(pos),
-                }}
               >
                 <Card project={p} isFront={isFront} onView={() => setOpen(i)} />
               </article>
@@ -88,11 +222,20 @@ export default function Projects() {
           })}
         </div>
 
-        {/* Dots */}
+        {/* Dots (clickable) */}
         {n > 1 && (
-          <div className="mt-6 flex justify-center gap-2" aria-hidden="true">
+          <div className="mt-6 flex justify-center gap-1">
             {projects.map((p, i) => (
-              <span key={p.name} className={`h-1.5 rounded-full transition-all duration-500 ${i === front ? "w-6 bg-accent" : "w-1.5 bg-line"}`} />
+              <button
+                key={p.name}
+                type="button"
+                onClick={() => i !== front && bringForward(i)}
+                aria-label={`Show ${p.name}`}
+                aria-current={i === front}
+                className="grid h-6 place-items-center px-1"
+              >
+                <span className={`block h-1.5 rounded-full transition-all duration-500 ${i === front ? "w-6 bg-accent" : "w-1.5 bg-line"}`} />
+              </button>
             ))}
           </div>
         )}
@@ -171,21 +314,21 @@ function Status({ status }: { status: Project["status"] }) {
 function Card({ project, isFront, onView }: { project: Project; isFront: boolean; onView: () => void }) {
   return (
     <div className="flex h-full min-h-[360px] flex-col gap-5 rounded-[28px] border border-line bg-card p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)] sm:p-7">
-      <div className="flex flex-wrap gap-1.5">
+      <div data-stagger className="flex flex-wrap gap-1.5">
         <Badge strong>{project.index}</Badge>
         {project.badges.map((b) => (
           <Badge key={b}>{b}</Badge>
         ))}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div data-stagger className="flex items-center gap-4">
         <AppIcon icon={project.icon} />
         <h3 className="text-xl font-bold leading-tight tracking-[-0.02em] sm:text-2xl">{project.title}</h3>
       </div>
 
-      <p className="text-base leading-relaxed text-muted">{project.summary}</p>
+      <p data-stagger className="text-base leading-relaxed text-muted">{project.summary}</p>
 
-      <ul className="flex flex-wrap gap-1.5" aria-label="Built with">
+      <ul data-stagger className="flex flex-wrap gap-1.5" aria-label="Built with">
         {project.tags.slice(0, 4).map((t) => (
           <li key={t} className="rounded-full bg-bg px-2.5 py-1 text-xs font-medium text-muted">
             {t}
@@ -193,7 +336,7 @@ function Card({ project, isFront, onView }: { project: Project; isFront: boolean
         ))}
       </ul>
 
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+      <div data-stagger className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         <button
           type="button"
           onClick={(e) => {
