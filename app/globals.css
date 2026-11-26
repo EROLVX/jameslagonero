@@ -347,3 +347,16 @@ html.custom-cursor * {
     position: relative !important;
   }
 }
+
+/* Phone swipe guide (components/Projects.tsx → SwipeGuide):
+   the hand-in-a-circle glides left and right like a finger swiping. */
+@keyframes swipe-hint {
+  0%   { transform: translateX(34px) scale(1); }
+  12%  { transform: translateX(34px) scale(0.9); }
+  55%  { transform: translateX(-34px) scale(0.9); }
+  68%  { transform: translateX(-34px) scale(1); }
+  100% { transform: translateX(34px) scale(1); }
+}
+.swipe-guide-hand {
+  animation: swipe-hint 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}

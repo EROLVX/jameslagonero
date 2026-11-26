@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download, IceCreamCone, Lock, ShieldCheck, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download, IceCreamCone, Lock, Pointer, ShieldCheck, X, type LucideIcon } from "lucide-react";
 import { GitHubLogo } from "./BrandIcons";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import { site, safeHref, isPlaceholder } from "@/content/site";
@@ -171,8 +171,13 @@ export default function Projects() {
     if (drag.current === null) return;
     const dx = e.clientX - drag.current;
     drag.current = null;
-    if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
-    else {
+    if (Math.abs(dx) > 60) {
+      go(dx < 0 ? 1 : -1);
+      // They've learned the gesture: never show the swipe guide again on this device
+      try {
+        localStorage.setItem(SWIPE_SEEN_KEY, "1");
+      } catch {}
+    } else {
       const el = cardRefs.current[front];
       if (el) gsap.to(el, { ...pose(0), duration: 0.5, ease: "expo.out" });
     }
@@ -183,8 +188,9 @@ export default function Projects() {
       <div className="mx-auto max-w-6xl">
         <div className="flex items-end justify-between gap-6">
           <SectionLabel index="04" title="Selected work" id="work-title" />
+          {/* Arrows: tablet & desktop only. Phones swipe instead (see SwipeGuide). */}
           {n > 1 && (
-            <div className="mb-12 flex gap-2 sm:mb-16">
+            <div className="mb-12 hidden gap-2 sm:mb-16 sm:flex">
               <ArrowButton label="Previous project" onClick={() => go(-1)} Icon={ArrowLeft} />
               <ArrowButton label="Next project" onClick={() => go(1)} Icon={ArrowRight} />
             </div>
@@ -221,6 +227,7 @@ export default function Projects() {
               </article>
             );
           })}
+          {n > 1 && <SwipeGuide fanRef={fanRef} />}
         </div>
 
         {/* Dots (clickable) */}
@@ -245,6 +252,77 @@ export default function Projects() {
       {open !== null &&
         createPortal(<ProjectPanel project={projects[open]} onClose={() => setOpen(null)} />, document.body)}
     </section>
+  );
+}
+
+const SWIPE_SEEN_KEY = "erolvx-swipe-seen";
+
+/**
+ * Phones only: a small hand-in-a-circle that glides left/right over the cards
+ * with "Swipe to see more". Appears when the cards come into view, and closes
+ * as soon as you scroll, tap or swipe. After one real swipe it never shows again.
+ */
+function SwipeGuide({ fanRef }: { fanRef: React.RefObject<HTMLDivElement | null> }) {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const fan = fanRef.current;
+    if (!fan) return;
+    const isPhone = window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches;
+    let seen = false;
+    try {
+      seen = localStorage.getItem(SWIPE_SEEN_KEY) === "1";
+    } catch {}
+    if (!isPhone || seen) return;
+
+    let visible = false;
+    let shownAtY = 0;
+    const hide = () => {
+      if (visible) {
+        visible = false;
+        setShow(false);
+      }
+    };
+    // Open when the cards are mostly on screen
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !visible) {
+          try {
+            if (localStorage.getItem(SWIPE_SEEN_KEY) === "1") return;
+          } catch {}
+          visible = true;
+          shownAtY = window.scrollY;
+          setShow(true);
+        } else if (!entry.isIntersecting) hide();
+      },
+      { threshold: 0.6 }
+    );
+    io.observe(fan);
+    // Close on a real scroll (a few px of jitter is ignored) or any touch on the cards
+    const onScroll = () => {
+      if (visible && Math.abs(window.scrollY - shownAtY) > 40) hide();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    fan.addEventListener("pointerdown", hide);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      fan.removeEventListener("pointerdown", hide);
+    };
+  }, [fanRef]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`swipe-guide pointer-events-none absolute inset-x-0 top-[42%] z-30 flex flex-col items-center gap-2 transition-opacity duration-300 ${
+        show ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      <span className="swipe-guide-hand grid size-12 place-items-center rounded-full bg-fg text-bg shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+        <Pointer className="size-5" strokeWidth={2} />
+      </span>
+      <span className="rounded-full bg-fg/90 px-3 py-1 text-xs font-medium text-bg">Swipe to see more</span>
+    </div>
   );
 }
 
