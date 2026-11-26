@@ -57,6 +57,8 @@ export const site = {
       [
         "Right now I'm moving into ",
         { chip: "AI agents", icon: "bot" },
+        ", ",
+        { chip: "automation", icon: "workflow" },
         " and ",
         { chip: "modern AI products", icon: "sparkles" },
         ", and I'm always ",
@@ -92,11 +94,13 @@ export const site = {
   /**
    * Projects show as cards (Selected work). "View project" opens the details panel
    * with the step-by-step story.
-   *  - icon:     "shield" | "icecream" (the app-icon tile on the card)
+   *  - logo:     app logo image in /public (shown on the card); `icon` is the fallback
+   *  - icon:     "shield" | "icecream" (used only when there's no logo)
    *  - badges:   small tags on the card
    *  - status:   how people can get it:
    *              { type: "download", label, href }  → a download button (hidden while href is a [placeholder])
    *              { type: "private",  label }        → a lock badge, no public link
+   *              { type: "link",     label, href }  → an external link button (e.g. GitHub)
    *  - steps:    the story in the details panel. Put screenshots in /public and set `image`.
    */
   projects: [
@@ -107,6 +111,7 @@ export const site = {
       kind: "ML phishing-detection browser extension",
       summary: "A browser extension that flags phishing sites in real time with machine learning.",
       icon: "shield",
+      logo: "/projects/phend-logo.png",
       badges: ["Machine learning", "Browser extension"],
       status: { type: "download", label: "Download .zip", href: "[PHEND ZIP URL — replace]" },
       links: [{ label: "GitHub", href: "[GITHUB URL — replace]" }],
@@ -145,6 +150,7 @@ export const site = {
       kind: "Admin & POS system for a real business",
       summary: "Orders, inventory, flavors and receipts for a real ice-cream shop, in one admin system.",
       icon: "icecream",
+      logo: "/projects/icecream-logo.png",
       badges: ["Real client", "Point of sale"],
       status: { type: "private", label: "Live · private deployment" },
       links: [
@@ -172,6 +178,45 @@ export const site = {
         },
       ],
       tags: ["PHP 8", "SQLite", "Session auth", "Portable build", "MySQL → SQLite"],
+    },
+    {
+      index: "03",
+      name: "QuickServe",
+      title: "QuickServe — Ordering & Queue",
+      kind: "Food ordering, reservations & live queue",
+      summary: "Customers order or reserve from the menu, then watch a live queue until their food is ready. Staff get sales dashboards.",
+      icon: "shield",
+      logo: "/projects/quickserve-logo.png",
+      badges: ["Web app", "Live queue"],
+      status: { type: "link", label: "View on GitHub", href: "https://github.com/EROLVX/quickserve" },
+      links: [],
+      steps: [
+        {
+          title: "Order from the menu",
+          text: "Customers browse the menu, build a cart, and choose dine in, take out, or reserve a table.",
+          image: "/projects/quickserve/menu.jpg",
+          caption: "Dishes and snacks from the QuickServe menu",
+        },
+        {
+          title: "Reserve with a downpayment",
+          text: "Reservations take a date, a time and a 30% minimum downpayment. Every order gets a number and a receipt you can save as an image.",
+          image: "",
+          caption: "Checkout and receipt",
+        },
+        {
+          title: "A live queue on screen",
+          text: "A display tracks each order from Pending to Preparing to Ready for Pickup, so nobody has to ask where their food is.",
+          image: "",
+          caption: "Order queue display",
+        },
+        {
+          title: "Sales at a glance",
+          text: "Admins see daily sales, weekly revenue, popular products, hourly traffic and order status in live charts.",
+          image: "",
+          caption: "Admin analytics dashboard",
+        },
+      ],
+      tags: ["JavaScript", "PHP API", "Chart.js", "html2canvas", "User accounts"],
     },
   ],
 

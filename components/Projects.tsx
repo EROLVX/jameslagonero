@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, IceCreamCone, Lock, ShieldCheck, X, type LucideIcon } from "lucide-react";
+import { GitHubLogo } from "./BrandIcons";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import { site, safeHref, isPlaceholder } from "@/content/site";
 import SectionLabel from "./SectionLabel";
@@ -22,7 +23,7 @@ export default function Projects() {
   const fanRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const projects = site.projects;
-  const n = projects.length;
+  const n: number = projects.length;
   const [front, setFront] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
 
@@ -260,8 +261,19 @@ function ArrowButton({ label, onClick, Icon }: { label: string; onClick: () => v
   );
 }
 
-function AppIcon({ icon, size = "md" }: { icon: string; size?: "md" | "lg" }) {
+function AppIcon({ icon, logo, size = "md" }: { icon: string; logo?: string; size?: "md" | "lg" }) {
   const Icon = ICONS[icon] ?? ShieldCheck;
+  if (logo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logo}
+        alt=""
+        aria-hidden="true"
+        className={`shrink-0 rounded-[22%] border border-line object-cover ${size === "lg" ? "size-16" : "size-14"}`}
+      />
+    );
+  }
   return (
     <span
       className={`grid shrink-0 place-items-center rounded-[22%] bg-accent text-accent-ink shadow-[inset_0_-2px_0_rgba(0,0,0,0.12)] ${
@@ -296,6 +308,20 @@ function Status({ status }: { status: Project["status"] }) {
       </span>
     );
   }
+  if (status.type === "link" && "href" in status && !isPlaceholder(status.href)) {
+    return (
+      <a
+        href={status.href}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-fg transition-colors hover:border-fg"
+      >
+        <GitHubLogo className="size-4" />
+        {status.label}
+      </a>
+    );
+  }
   if ("href" in status && !isPlaceholder(status.href)) {
     return (
       <a
@@ -322,7 +348,7 @@ function Card({ project, isFront, onView }: { project: Project; isFront: boolean
       </div>
 
       <div data-stagger className="flex items-center gap-4">
-        <AppIcon icon={project.icon} />
+        <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} />
         <h3 className="text-xl font-bold leading-tight tracking-[-0.02em] sm:text-2xl">{project.title}</h3>
       </div>
 
@@ -394,7 +420,7 @@ function ProjectPanel({ project, onClose }: { project: Project; onClose: () => v
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-bg/85 px-5 py-4 backdrop-blur-md sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <AppIcon icon={project.icon} />
+            <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} />
             <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">{project.kind}</p>
               <h2 className="truncate text-xl font-bold tracking-[-0.02em] sm:text-2xl">{project.title}</h2>
