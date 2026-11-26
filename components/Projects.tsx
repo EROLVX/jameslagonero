@@ -230,21 +230,29 @@ export default function Projects() {
           {n > 1 && <SwipeGuide fanRef={fanRef} />}
         </div>
 
-        {/* Dots (clickable) */}
+        {/* Dots (clickable). On phones the arrows sit either side of them, within thumb reach. */}
         {n > 1 && (
-          <div className="mt-6 flex justify-center gap-1">
-            {projects.map((p, i) => (
-              <button
-                key={p.name}
-                type="button"
-                onClick={() => i !== front && bringForward(i)}
-                aria-label={`Show ${p.name}`}
-                aria-current={i === front}
-                className="grid h-6 place-items-center px-1"
-              >
-                <span className={`block h-1.5 rounded-full transition-all duration-500 ${i === front ? "w-6 bg-accent" : "w-1.5 bg-line"}`} />
-              </button>
-            ))}
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <span className="sm:hidden">
+              <ArrowButton label="Previous project" onClick={() => go(-1)} Icon={ArrowLeft} />
+            </span>
+            <div className="flex justify-center gap-1">
+              {projects.map((p, i) => (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => i !== front && bringForward(i)}
+                  aria-label={`Show ${p.name}`}
+                  aria-current={i === front}
+                  className="grid h-6 place-items-center px-1"
+                >
+                  <span className={`block h-1.5 rounded-full transition-all duration-500 ${i === front ? "w-6 bg-accent" : "w-1.5 bg-line"}`} />
+                </button>
+              ))}
+            </div>
+            <span className="sm:hidden">
+              <ArrowButton label="Next project" onClick={() => go(1)} Icon={ArrowRight} />
+            </span>
           </div>
         )}
       </div>
