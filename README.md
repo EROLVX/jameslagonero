@@ -55,9 +55,9 @@ components/
   SmokeReveal.tsx   Hover the photo: colour shows through a smoky trail
   Cursor.tsx        Circle cursor in difference mode; grows over links/headings
   About.tsx         Sheet that slides over the hero             → overlapping sections
-  Skills.tsx        "What I do" as a compact numbered list (hover: number turns orange)
+  Skills.tsx        "What I do": sticky heading + compact numbered list
   TechStack.tsx     Small logo chips (top tools) + "View all" sheet grouped by category
-  Projects.tsx      3D deck of cards (swing to next, mouse tilt + glare, swipe) + details panel
+  Projects.tsx      3D deck (labelled back cards, hover peek, swing to next, swipe) + details panel
   Certifications.tsx, Experience.tsx
   ContactFooter.tsx Contact card grows in; footer revealed under it → overlap
   Reveals.tsx       Fade-up for anything marked data-reveal

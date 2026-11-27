@@ -17,7 +17,8 @@ const ICONS: Record<string, LucideIcon> = { shield: ShieldCheck, icecream: IceCr
  * PROJECTS: a 3D deck of cards.
  * One card in front; the others stack behind it, tipped back in perspective so only their
  * top edges show. Next swings the front card away like a page and tucks it in at the back.
- * On desktop the front card tilts toward the mouse with a soft light glare.
+ * Desktop hover: the front card peeks (swipes halfway aside to show the next one, then back).
+ * Back cards show a minimal label strip (number · name · kind), each layer a shade deeper.
  * Click a back card, the dots, the arrows or ← → keys to switch. Phones swipe.
  * "View project" opens a details panel with the full story.
  */
@@ -49,11 +50,20 @@ export default function Projects() {
    * and a touch smaller, so only their top edges peek out above it.
    */
   const pose = useCallback((depth: number) => {
-    const peek = window.innerWidth >= 640 ? 22 : 16;
+    const peek = window.innerWidth >= 640 ? 32 : 26;
     const d = Math.min(depth, 3);
     const s = spread.current;
     // Back cards sit higher, smaller and tipped back in perspective (rotationX, pivot on the top edge)
-    return { x: 0, y: -d * peek * s, rotation: 0, rotationY: 0, rotationX: d * 7 * s, scale: 1 - d * 0.05, opacity: depth > 3 ? 0 : 1 };
+    return {
+      x: 0,
+      y: -d * peek * s,
+      rotation: 0,
+      rotationY: 0,
+      rotationX: d * 7 * s,
+      scale: 1 - d * 0.05,
+      filter: `brightness(${1 - d * 0.07})`, // each layer a shade deeper
+      opacity: depth > 3 ? 0 : 1,
+    };
   }, []);
 
   /** Snap every card to its resting pose (no animation) */
@@ -118,11 +128,9 @@ export default function Projects() {
     }
 
     busy.current = true;
-    // Let go of any mouse tilt before the cards move
-    fanRef.current?.querySelectorAll<HTMLElement>(".card-inner").forEach((inner) => {
-      gsap.to(inner, { rotationX: 0, rotationY: 0, y: 0, duration: 0.3, ease: "power2.out", overwrite: "auto" });
-      inner.style.setProperty("--glare", "0");
-    });
+    // Stop a hover peek before the cards move
+    peekTl.current?.kill();
+    fanRef.current?.classList.remove("peeking");
     const D = 0.7;
     const w = fanRef.current?.clientWidth ?? 400;
     const fwd = dirRef.current > 0;
@@ -142,11 +150,11 @@ export default function Projects() {
         // leaving: flick out to the left, then reappear at the back
         tl.set(el, { zIndex: 30 - oldD }, 0);
         tl.to(el, { x: -w * 0.8, y: 24, rotationY: -38, rotation: -5, rotationX: 0, scale: 0.94, opacity: 0, duration: D * 0.55, ease: "power2.in", overwrite: "auto" }, oldD * 0.05);
-        tl.set(el, { zIndex: 10 - newD, x: 0, y: target.y, rotationY: 0, rotation: 0, rotationX: target.rotationX, scale: target.scale }, D * 0.6);
+        tl.set(el, { zIndex: 10 - newD, x: 0, y: target.y, rotationY: 0, rotation: 0, rotationX: target.rotationX, scale: target.scale, filter: target.filter }, D * 0.6);
         tl.to(el, { opacity: target.opacity, duration: 0.3, ease: "power1.out" }, D * 0.6);
       } else if (!fwd && newD < k) {
         // arriving: slide in from the left on top of the deck
-        tl.set(el, { zIndex: 30 - newD, x: -w * 0.8, y: 24, rotationY: -38, rotation: -5, rotationX: 0, scale: 0.94, opacity: 0 }, 0);
+        tl.set(el, { zIndex: 30 - newD, x: -w * 0.8, y: 24, rotationY: -38, rotation: -5, rotationX: 0, scale: 0.94, opacity: 0, filter: "brightness(1)" }, 0);
         tl.to(el, { ...target, duration: D * 0.75, ease: "power3.out", overwrite: "auto" }, 0.05 + newD * 0.05);
       } else {
         // the rest step forward (next) or back (previous) in the deck
@@ -191,27 +199,24 @@ export default function Projects() {
     if (e.pointerType === "mouse" || n < 2) return;
     drag.current = e.clientX;
   };
-  // Desktop: the front card tilts toward the mouse (max ~6°) and a soft glare follows it
-  const tiltCard = (e: React.PointerEvent, reset = false) => {
-    const inner = cardRefs.current[front]?.querySelector<HTMLElement>(".card-inner");
-    if (!inner || reduced.current) return;
-    if (reset || busy.current) {
-      gsap.to(inner, { rotationX: 0, rotationY: 0, y: 0, duration: 0.6, ease: "power3.out", overwrite: "auto" });
-      inner.style.setProperty("--glare", "0");
-      return;
-    }
-    const r = inner.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
-    if (px < 0 || px > 1 || py < 0 || py > 1) return tiltCard(e, true);
-    gsap.to(inner, { rotationY: (px - 0.5) * 10, rotationX: (0.5 - py) * 8, y: -4, transformPerspective: 900, duration: 0.5, ease: "power2.out", overwrite: "auto" });
-    inner.style.setProperty("--gx", `${px * 100}%`);
-    inner.style.setProperty("--gy", `${py * 100}%`);
-    inner.style.setProperty("--glare", "1");
+  // Desktop hover "peek": the front card swipes halfway aside to show the next card,
+  // then slides back. Once per hover, never while cards are moving.
+  const peekTl = useRef<gsap.core.Timeline | null>(null);
+  const peek = () => {
+    const el = cardRefs.current[front];
+    const fan = fanRef.current;
+    if (!el || !fan || busy.current || reduced.current || n < 2 || peekTl.current?.isActive()) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const w = fan.clientWidth;
+    fan.classList.add("peeking");
+    peekTl.current = gsap
+      .timeline({ onComplete: () => fan.classList.remove("peeking"), onInterrupt: () => fan.classList.remove("peeking") })
+      .to(el, { x: -w * 0.42, rotation: -4, rotationY: -14, duration: 0.45, ease: "power3.out" })
+      .to(el, { ...pose(0), duration: 0.7, ease: "power3.inOut" }, "+=0.35");
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse") return tiltCard(e);
+    if (e.pointerType === "mouse") return;
     if (drag.current === null || busy.current) return;
     const dx = e.clientX - drag.current;
     const el = cardRefs.current[front];
@@ -251,7 +256,7 @@ export default function Projects() {
         {/* The deck. Card poses are set and animated by GSAP (above). */}
         <div
           ref={fanRef}
-          className="fan relative mx-auto max-w-[460px] touch-pan-y pb-8 pt-12 sm:pt-16"
+          className="fan relative mx-auto max-w-[460px] touch-pan-y pb-8 pt-20 sm:pt-24"
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") go(1);
             if (e.key === "ArrowLeft") go(-1);
@@ -260,7 +265,6 @@ export default function Projects() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          onPointerLeave={(e) => e.pointerType === "mouse" && tiltCard(e, true)}
         >
           {projects.map((p, i) => {
             const isFront = i === front;
@@ -272,8 +276,10 @@ export default function Projects() {
                 }}
                 aria-label={p.name}
                 aria-hidden={!isFront}
+                data-depth={(i - front + n) % n}
+                onMouseEnter={isFront ? peek : undefined}
                 onClick={() => !isFront && bringForward(i)}
-                className={`fan-card ${isFront ? "relative" : "absolute inset-x-0 bottom-8 top-12 cursor-pointer sm:top-16"}`}
+                className={`fan-card ${isFront ? "relative" : "absolute inset-x-0 bottom-8 top-20 cursor-pointer sm:top-24"}`}
               >
                 <Card project={p} isFront={isFront} onView={() => setOpen(i)} />
               </article>
@@ -501,7 +507,15 @@ function Status({ status }: { status: Project["status"] }) {
 function Card({ project, isFront, onView }: { project: Project; isFront: boolean; onView: () => void }) {
   return (
     <div className="card-inner relative flex h-full min-h-[360px] flex-col gap-5 rounded-[28px] border border-line bg-card p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)] sm:p-7">
-      <span aria-hidden="true" className="card-glare pointer-events-none absolute inset-0 rounded-[inherit]" />
+      {/* Back cards show only this minimal label strip along their top edge */}
+      <div aria-hidden="true" className="card-spine pointer-events-none absolute inset-x-0 top-0 flex h-8 items-center justify-between gap-3 px-6 text-[10px] font-medium uppercase tracking-[0.18em] text-muted sm:h-[34px] sm:px-7">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="tabular-nums text-accent-text">{project.index}</span>
+          <span aria-hidden="true" className="h-px w-4 bg-line" />
+          <span className="truncate">{project.name}</span>
+        </span>
+        <span className="shrink-0">{project.badges[0]}</span>
+      </div>
       <div data-stagger className="flex flex-wrap gap-1.5">
         <Badge strong>{project.index}</Badge>
         {project.badges.map((b) => (

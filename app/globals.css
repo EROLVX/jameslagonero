@@ -396,11 +396,20 @@ html.custom-cursor * {
 .fan-card[aria-hidden="true"] [data-stagger] {
   opacity: 0;
 }
-/* A soft light that follows the mouse across the front card */
-.card-glare {
-  opacity: var(--glare, 0);
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), color-mix(in srgb, var(--fg) 9%, transparent), transparent 55%);
-  transition: opacity 0.4s ease;
+/* Back cards: a minimal label strip (number · name · kind) instead of their content */
+.card-spine {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.fan-card[aria-hidden="true"] .card-spine {
+  opacity: 1;
+}
+/* Hover peek: while the front card swipes aside, the next card shows its content */
+.fan.peeking .fan-card[data-depth="1"] [data-stagger] {
+  opacity: 1;
+}
+.fan.peeking .fan-card[data-depth="1"] .card-spine {
+  opacity: 0;
 }
 .card-inner {
   transition: border-color 0.3s ease, box-shadow 0.35s ease;
