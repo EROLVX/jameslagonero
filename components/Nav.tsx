@@ -7,7 +7,7 @@ import { site, hasCredentials, cvHref, cvIsReal } from "@/content/site";
 
 /** Links shown in the phone menu (the desktop bar keeps the short list in site.nav). */
 const MOBILE_LINKS = [
-  { label: "Work", href: "#work" },
+  { label: "Projects", href: "#work" },
   { label: "About", href: "#about" },
   { label: "Skills", href: "#skills" },
   ...(hasCredentials ? [{ label: "Credentials", href: "#credentials" }] : []),
