@@ -177,6 +177,8 @@ html.lenis body {
 /* Light mode: the pale page shows between the dots and washes the photo out,
    so use fatter dots and a bit more contrast to keep darks dark. */
 [data-theme="light"] .halftone {
+  /* softer grey dots so the solid black name stays clearly readable on top */
+  opacity: 0.6;
   filter: grayscale(1) contrast(1.35) brightness(0.95);
   -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%);
   mask-image: radial-gradient(circle, #000 60%, transparent 68%);
@@ -199,9 +201,7 @@ html.lenis body {
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-[data-theme="light"] .name-dots {
-  display: block;
-}
+/* (kept for reference: the face-in-letters overlay; off in both themes, the solid name reads better) */
 /* Line the copy up with the real name. The box starts at 42% of the hero's width
    (it's 58% wide, right-aligned), so shift left by 42/58 of the box = 72.41%. */
 .name-dots-text {
@@ -399,22 +399,20 @@ html.custom-cursor * {
   }
 }
 
-/* Tech stack tiles (components/TechStack.tsx): grey logos take their brand colour on hover. */
-.stack-tile {
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+/* Tech stack chips (components/TechStack.tsx): tiny grey logos take their brand colour on hover. */
+.stack-chip {
+  transition: border-color 0.3s ease;
 }
 .stack-logo {
-  color: color-mix(in srgb, var(--fg) 62%, transparent);
-  transition: color 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  color: color-mix(in srgb, var(--fg) 55%, transparent);
+  transition: color 0.3s ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .stack-tile:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--fg) 22%, var(--line));
+  .stack-chip:hover {
+    border-color: color-mix(in srgb, var(--fg) 28%, var(--line));
   }
-  .stack-tile:hover .stack-logo {
-    color: var(--brand, var(--accent-text));
-    transform: scale(1.08);
+  .stack-chip:hover .stack-logo {
+    color: var(--brand, var(--fg));
   }
 }
 

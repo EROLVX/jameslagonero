@@ -19,7 +19,7 @@ export const site = {
   photo: { src: "/photo.png", alt: "James Erol Lagonero in a black hoodie and red-tinted sunglasses" },
 
   about: {
-    heading: "About",
+    heading: "About me",
     /**
      * Each paragraph is a list of pieces:
      *  - plain text: "some words"
@@ -82,26 +82,26 @@ export const site = {
   ],
 
   /**
-   * Tech stack logo tiles, grouped. Up to 5 per group keeps each row full on desktop.
-   *  - icon: a logo key from components/stackIcons.ts (Simple Icons slug)
-   *  - mark: short text shown instead when a tool has no official logo
+   * Tech stack. The section shows the `top: true` tools as small chips; "View all" opens
+   * every tool, grouped.
+   *  - icon: a logo key from components/stackIcons.ts (Simple Icons slug); no icon = text only
    */
   stack: [
     {
       group: "Languages",
       items: [
-        { name: "TypeScript", icon: "typescript" },
-        { name: "Python", icon: "python" },
+        { name: "TypeScript", top: true, icon: "typescript" },
+        { name: "Python", top: true, icon: "python" },
         { name: "PHP", icon: "php" },
-        { name: "JavaScript", icon: "javascript" },
+        { name: "JavaScript", top: true, icon: "javascript" },
       ],
     },
     {
       group: "Frontend",
       items: [
-        { name: "Next.js", icon: "nextdotjs" },
-        { name: "React", icon: "react" },
-        { name: "Tailwind CSS", icon: "tailwindcss" },
+        { name: "Next.js", top: true, icon: "nextdotjs" },
+        { name: "React", top: true, icon: "react" },
+        { name: "Tailwind CSS", top: true, icon: "tailwindcss" },
         { name: "Bootstrap", icon: "bootstrap" },
         { name: "HTML/CSS", icon: "html5" },
       ],
@@ -109,32 +109,32 @@ export const site = {
     {
       group: "Backend & data",
       items: [
-        { name: "FastAPI", icon: "fastapi" },
-        { name: "Supabase", icon: "supabase" },
+        { name: "FastAPI", top: true, icon: "fastapi" },
+        { name: "Supabase", top: true, icon: "supabase" },
         { name: "SQLite", icon: "sqlite" },
-        { name: "MySQL", icon: "mysql" },
+        { name: "MySQL", top: true },
       ],
     },
     {
       group: "Machine learning",
       items: [
-        { name: "LightGBM", mark: "LGBM" },
-        { name: "XGBoost", mark: "XGB" },
-        { name: "Random Forest", mark: "RF" },
-        { name: "scikit-learn", icon: "scikitlearn" },
+        { name: "LightGBM", top: true },
+        { name: "XGBoost" },
+        { name: "Random Forest" },
+        { name: "scikit-learn", top: true, icon: "scikitlearn" },
       ],
     },
     {
       group: "Tools & platforms",
       items: [
-        { name: "Git / GitHub", icon: "github" },
+        { name: "Git / GitHub", top: true, icon: "github" },
         { name: "Vercel", icon: "vercel" },
         { name: "Render", icon: "render" },
         { name: "Vite", icon: "vite" },
         { name: "Chrome Extensions", icon: "googlechrome" },
       ],
     },
-  ] as { group: string; items: { name: string; icon?: string; mark?: string }[] }[],
+  ] as { group: string; items: { name: string; icon?: string; top?: boolean }[] }[],
 
   /**
    * Projects show as cards (Projects section). "View project" opens the details panel

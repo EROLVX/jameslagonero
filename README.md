@@ -56,7 +56,7 @@ components/
   Cursor.tsx        Circle cursor in difference mode; grows over links/headings
   About.tsx         Sheet that slides over the hero             → overlapping sections
   Skills.tsx        Sticky "What I do" + 01→05 counter          → sticky content animation
-  TechStack.tsx     Logo tiles by category (grey → brand colour on hover)
+  TechStack.tsx     Small logo chips (top tools) + "View all" sheet grouped by category
   Projects.tsx      Pinned step-by-step project stories        → scroll pinning + scrollytelling
   Certifications.tsx, Experience.tsx
   ContactFooter.tsx Contact card grows in; footer revealed under it → overlap

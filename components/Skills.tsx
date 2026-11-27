@@ -39,7 +39,7 @@ export default function Skills() {
         <div className="sticky top-16 z-10 -mx-4 flex items-baseline justify-between border-b border-line bg-bg/90 px-4 py-4 backdrop-blur md:top-28 md:mx-0 md:block md:h-fit md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
           <div className="flex items-baseline gap-4">
             <span className="text-xs font-medium text-muted">02</span>
-            <h2 className="text-2xl font-black tracking-[-0.04em] md:text-[clamp(2.2rem,5vw,4.5rem)] md:leading-none">What I do</h2>
+            <h2 className="text-[clamp(2.2rem,6vw,4.5rem)] font-black leading-none tracking-[-0.045em]">What I do</h2>
           </div>
           <p className="font-black tabular-nums tracking-[-0.05em] md:mt-10" aria-live="polite">
             <span className="text-2xl text-accent-text md:text-[clamp(4rem,9vw,8rem)] md:leading-none">{pad(active + 1)}</span>

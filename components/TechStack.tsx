@@ -1,7 +1,18 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useCallback, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { ArrowUpRight } from "lucide-react";
 import SectionLabel from "./SectionLabel";
+import Sheet from "./Sheet";
 import { site } from "@/content/site";
 import { STACK_ICONS } from "./stackIcons";
+
+type Tool = (typeof site.stack)[number]["items"][number];
+
+const all = site.stack.flatMap((g) => g.items);
+const top = all.filter((t) => t.top);
+const more = all.length - top.length;
 
 /** Very dark brand colours (Next.js, Vercel, GitHub…) would vanish on the dark theme: use the text colour instead. */
 function hoverColor(hex: string) {
@@ -10,46 +21,94 @@ function hoverColor(hex: string) {
   return lum < 0.3 ? "var(--fg)" : hex;
 }
 
+/** One small chip: tiny grey logo + name. The logo takes its brand colour on hover. */
+function ToolChip({ tool }: { tool: Tool }) {
+  const icon = tool.icon ? STACK_ICONS[tool.icon] : undefined;
+  return (
+    <li
+      className="stack-chip inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-card px-3 text-sm font-medium"
+      style={icon ? ({ "--brand": hoverColor(icon.hex) } as CSSProperties) : undefined}
+    >
+      {icon && (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="stack-logo size-4 shrink-0" fill="currentColor">
+          <path d={icon.path} />
+        </svg>
+      )}
+      {tool.name}
+    </li>
+  );
+}
+
 /**
- * TECH STACK: logo tiles grouped by category. Logos sit in a quiet grey and take their
- * brand colour on hover. Tools without an official logo show a short text mark.
+ * TECH STACK: the main tools as small chips, with "View all" (and a "+ N more" chip)
+ * opening every tool grouped by category.
  */
 export default function TechStack() {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+
   return (
     <section id="stack" className="relative z-10 bg-bg px-4 py-24 sm:px-6 sm:py-32 lg:px-10">
       <div className="mx-auto max-w-6xl">
-        <SectionLabel index="03" title="Tech stack" />
-        <div className="border-t border-line">
-          {site.stack.map((g) => (
-            <div key={g.group} data-reveal className="grid gap-4 border-b border-line py-8 lg:grid-cols-[12rem_1fr] lg:gap-8">
-              <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-muted lg:pt-3">{g.group}</h3>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                {g.items.map((t) => {
-                  const icon = t.icon ? STACK_ICONS[t.icon] : undefined;
-                  return (
-                    <li
-                      key={t.name}
-                      className="stack-tile flex h-14 items-center gap-3 rounded-2xl border border-line bg-card px-4 sm:h-28 sm:flex-col sm:justify-center sm:gap-2.5 sm:px-2 sm:text-center"
-                      style={icon ? ({ "--brand": hoverColor(icon.hex) } as CSSProperties) : undefined}
-                    >
-                      {icon ? (
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="stack-logo size-6 shrink-0 sm:size-8" fill="currentColor">
-                          <path d={icon.path} />
-                        </svg>
-                      ) : (
-                        <span aria-hidden="true" className="stack-logo grid h-6 min-w-6 shrink-0 items-center text-[11px] font-black tracking-[-0.02em] sm:h-8 sm:text-base">
-                          {t.mark}
-                        </span>
-                      )}
-                      <span className="text-[13px] font-medium leading-tight sm:text-sm">{t.name}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+        <div className="flex items-end justify-between gap-4">
+          <SectionLabel index="03" title="Tech stack" />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="group mb-12 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium uppercase tracking-[0.14em] text-muted transition-colors hover:text-fg sm:mb-16"
+          >
+            View all
+            <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2} aria-hidden="true" />
+          </button>
         </div>
+
+        <ul data-reveal className="flex flex-wrap gap-2 sm:gap-2.5">
+          {top.map((t) => (
+            <ToolChip key={t.name} tool={t} />
+          ))}
+          {more > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="inline-flex h-10 items-center rounded-lg border border-dashed border-line px-3 text-sm font-medium text-muted transition-colors hover:border-fg hover:text-fg"
+              >
+                + {more} more
+              </button>
+            </li>
+          )}
+        </ul>
       </div>
+
+      {open &&
+        createPortal(
+          <Sheet
+            label="Full tech stack"
+            onClose={close}
+            header={
+              <div className="min-w-0">
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Tech stack</p>
+                <h2 className="text-xl font-bold tracking-[-0.02em] sm:text-2xl">
+                  Everything I use <span className="text-muted">({all.length})</span>
+                </h2>
+              </div>
+            }
+          >
+            <div className="px-5 py-8 sm:px-8 sm:py-10">
+              {site.stack.map((g) => (
+                <div key={g.group} className="border-b border-line py-6 first:pt-0 last:border-0">
+                  <h3 className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-muted">{g.group}</h3>
+                  <ul className="flex flex-wrap gap-2">
+                    {g.items.map((t) => (
+                      <ToolChip key={t.name} tool={t} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Sheet>,
+          document.body
+        )}
     </section>
   );
 }

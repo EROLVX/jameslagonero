@@ -1,3 +1,4 @@
+import SectionLabel from "./SectionLabel";
 import {
   Bot,
   BrainCircuit,
@@ -84,24 +85,34 @@ export default function About() {
       className="relative z-10 flex min-h-[100svh] flex-col justify-center rounded-t-[1.5rem] border-t border-line bg-bg px-4 py-28 shadow-[0_-30px_60px_-24px_rgba(0,0,0,0.35)] sm:rounded-t-[2.5rem] sm:px-6 lg:px-10"
     >
       <div className="mx-auto w-full max-w-6xl">
-        <p data-reveal className="mb-10 text-xs font-medium uppercase tracking-[0.18em] text-muted">
-          {about.heading}
-        </p>
+        <SectionLabel index="01" title={about.heading} />
 
-        <div className="max-w-4xl space-y-[1.1em] text-[clamp(1.15rem,2.1vw,1.7rem)] font-medium leading-[1.95] tracking-[-0.015em] text-muted">
-          {about.body.map((para, pi) => (
-            <p data-reveal key={pi}>
-              {(para as readonly Piece[]).map((piece, i) =>
-                typeof piece === "string" ? (
-                  <span key={i}>{piece}</span>
-                ) : "chip" in piece ? (
-                  <Chip key={i} label={piece.chip} icon={piece.icon} />
-                ) : (
-                  <ToolStack key={i} tools={piece.tools} label={piece.label} />
-                )
-              )}
-            </p>
-          ))}
+        <div className="max-w-3xl space-y-[1.1em] text-[clamp(1.1rem,1.7vw,1.4rem)] font-medium leading-[1.9] tracking-[-0.01em] text-muted">
+          {about.body.map((para, pi) => {
+            const pieces = para as readonly Piece[];
+            return (
+              <p data-reveal key={pi}>
+                {pieces.map((piece, i) => {
+                  if (typeof piece === "string") {
+                    // punctuation right after a chip is drawn with the chip (below), so drop it here
+                    const prev = pieces[i - 1];
+                    const text = prev && typeof prev !== "string" ? piece.replace(/^[,.;:!?]/, "") : piece;
+                    return <span key={i}>{text}</span>;
+                  }
+                  // keep a following "," or "." on the same line as its chip
+                  const next = pieces[i + 1];
+                  const punct = typeof next === "string" ? (next.match(/^[,.;:!?]/)?.[0] ?? "") : "";
+                  const el = "chip" in piece ? <Chip label={piece.chip} icon={piece.icon} /> : <ToolStack tools={piece.tools} label={piece.label} />;
+                  return (
+                    <span key={i} className="whitespace-nowrap">
+                      {el}
+                      {punct}
+                    </span>
+                  );
+                })}
+              </p>
+            );
+          })}
         </div>
 
         <dl className="mt-16 grid gap-6 border-t border-line pt-8 sm:grid-cols-3">
