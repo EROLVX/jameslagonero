@@ -81,15 +81,60 @@ export const site = {
     { title: "Graphic Design", text: "Identity, layout and visual assets that match the product." },
   ],
 
+  /**
+   * Tech stack logo tiles, grouped. Up to 5 per group keeps each row full on desktop.
+   *  - icon: a logo key from components/stackIcons.ts (Simple Icons slug)
+   *  - mark: short text shown instead when a tool has no official logo
+   */
   stack: [
-    { group: "Languages", items: ["TypeScript", "Python", "PHP", "JavaScript"] },
-    { group: "Frontend", items: ["Next.js", "React", "Tailwind CSS", "Bootstrap", "HTML/CSS"] },
-    { group: "Backend", items: ["FastAPI"] },
-    { group: "Database", items: ["Supabase", "SQLite", "MySQL"] },
-    { group: "Machine Learning", items: ["LightGBM", "XGBoost", "Random Forest", "scikit-learn"] },
-    { group: "Browser", items: ["Chromium Extension APIs"] },
-    { group: "Tools", items: ["Git / GitHub", "Vercel", "Render", "Vite"] },
-  ],
+    {
+      group: "Languages",
+      items: [
+        { name: "TypeScript", icon: "typescript" },
+        { name: "Python", icon: "python" },
+        { name: "PHP", icon: "php" },
+        { name: "JavaScript", icon: "javascript" },
+      ],
+    },
+    {
+      group: "Frontend",
+      items: [
+        { name: "Next.js", icon: "nextdotjs" },
+        { name: "React", icon: "react" },
+        { name: "Tailwind CSS", icon: "tailwindcss" },
+        { name: "Bootstrap", icon: "bootstrap" },
+        { name: "HTML/CSS", icon: "html5" },
+      ],
+    },
+    {
+      group: "Backend & data",
+      items: [
+        { name: "FastAPI", icon: "fastapi" },
+        { name: "Supabase", icon: "supabase" },
+        { name: "SQLite", icon: "sqlite" },
+        { name: "MySQL", icon: "mysql" },
+      ],
+    },
+    {
+      group: "Machine learning",
+      items: [
+        { name: "LightGBM", mark: "LGBM" },
+        { name: "XGBoost", mark: "XGB" },
+        { name: "Random Forest", mark: "RF" },
+        { name: "scikit-learn", icon: "scikitlearn" },
+      ],
+    },
+    {
+      group: "Tools & platforms",
+      items: [
+        { name: "Git / GitHub", icon: "github" },
+        { name: "Vercel", icon: "vercel" },
+        { name: "Render", icon: "render" },
+        { name: "Vite", icon: "vite" },
+        { name: "Chrome Extensions", icon: "googlechrome" },
+      ],
+    },
+  ] as { group: string; items: { name: string; icon?: string; mark?: string }[] }[],
 
   /**
    * Projects show as cards (Projects section). "View project" opens the details panel

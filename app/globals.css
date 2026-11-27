@@ -399,6 +399,25 @@ html.custom-cursor * {
   }
 }
 
+/* Tech stack tiles (components/TechStack.tsx): grey logos take their brand colour on hover. */
+.stack-tile {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+}
+.stack-logo {
+  color: color-mix(in srgb, var(--fg) 62%, transparent);
+  transition: color 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .stack-tile:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--fg) 22%, var(--line));
+  }
+  .stack-tile:hover .stack-logo {
+    color: var(--brand, var(--accent-text));
+    transform: scale(1.08);
+  }
+}
+
 /* GitHub dot matrix (components/GitHubActivity.tsx).
    Days flow down each week column (7 rows); each cell is square and holds one round dot
    whose size and strength come from the day's level. Dots warm to the accent on hover. */
