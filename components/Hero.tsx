@@ -86,6 +86,10 @@ export default function Hero() {
           <SmokeReveal src={site.photo.src} />
         </div>
 
+        {/* Light mode on phones: the page colour fades up behind the name, so it stays clearly
+            readable where it sits on the photo (see .name-fade in globals.css) */}
+        <div aria-hidden="true" className="name-fade pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[26svh]" />
+
         {/* "Open to work" badge. Kept outside the blend block so the orange mark stays orange.
             The mark is a terminal prompt ">_" drawn with the same bracket stroke as the EROLVX logo.
             (A crossed >< read as a red "✕" at this size, i.e. "closed", so it was dropped.) */}

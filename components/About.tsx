@@ -87,7 +87,18 @@ export default function About() {
       <div className="mx-auto w-full max-w-6xl">
         <SectionLabel index="01" title={about.heading} />
 
-        <div className="max-w-3xl space-y-[1.1em] text-[clamp(1.1rem,1.7vw,1.4rem)] font-medium leading-[1.9] tracking-[-0.01em] text-muted">
+        <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] md:gap-16 lg:gap-24">
+        {/* Quick facts: a tidy column on the left (desktop), under the story on phones */}
+        <dl className="order-2 grid content-start gap-0 border-t border-line sm:grid-cols-3 md:order-1 md:grid-cols-1">
+          {about.facts.map((f) => (
+            <div data-reveal key={f.label} className="border-b border-line py-5 sm:pr-6 md:pr-0">
+              <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted">{f.label}</dt>
+              <dd className="mt-1.5 text-base font-medium">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="order-1 max-w-2xl space-y-[1.15em] text-[1.0625rem] font-medium leading-[1.85] text-muted sm:text-lg md:order-2">
           {about.body.map((para, pi) => {
             const pieces = para as readonly Piece[];
             return (
@@ -114,15 +125,7 @@ export default function About() {
             );
           })}
         </div>
-
-        <dl className="mt-16 grid gap-6 border-t border-line pt-8 sm:grid-cols-3">
-          {about.facts.map((f) => (
-            <div data-reveal key={f.label}>
-              <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted">{f.label}</dt>
-              <dd className="mt-2 text-lg font-medium">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
+        </div>
       </div>
     </section>
   );

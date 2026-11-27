@@ -57,7 +57,7 @@ components/
   About.tsx         Sheet that slides over the hero             → overlapping sections
   Skills.tsx        Sticky "What I do" + 01→05 counter          → sticky content animation
   TechStack.tsx     Small logo chips (top tools) + "View all" sheet grouped by category
-  Projects.tsx      Project cards as a straight deck (next/prev, swipe) + details panel
+  Projects.tsx      Sticky stacking cards (each slides over the last) + details panel
   Certifications.tsx, Experience.tsx
   ContactFooter.tsx Contact card grows in; footer revealed under it → overlap
   Reveals.tsx       Fade-up for anything marked data-reveal

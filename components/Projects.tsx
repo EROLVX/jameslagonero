@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download, IceCreamCone, Lock, Pointer, ShieldCheck, X, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Download, IceCreamCone, Lock, ShieldCheck, type LucideIcon } from "lucide-react";
 import { GitHubLogo } from "./BrandIcons";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import { site, safeHref, isPlaceholder } from "@/content/site";
@@ -14,350 +14,66 @@ type Project = (typeof site.projects)[number];
 const ICONS: Record<string, LucideIcon> = { shield: ShieldCheck, icecream: IceCreamCone };
 
 /**
- * PROJECTS — a fan of cards.
- * One card sits in front; the others tilt behind it. Click a back card (or use the
- * arrows / ← → keys) to bring it forward. The fan opens as you scroll into the section.
- * "View project" opens a details panel with the full story.
+ * PROJECTS: sticky stacking cards.
+ * Each project is a wide card that sticks near the top as you scroll; the next one slides
+ * up over it, and the cards underneath shrink a touch and dim so the stack reads as depth.
+ * Pure CSS sticky does the stacking (works on phones and with reduced motion); GSAP only adds
+ * the shrink/dim. "View project" opens the details panel; "All projects" opens the overview.
  */
 export default function Projects() {
   const root = useRef<HTMLElement>(null);
-  const fanRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const projects = site.projects;
-  const n: number = projects.length;
-  const [front, setFront] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const [overview, setOverview] = useState(false);
   const closeDetails = useCallback(() => setOpen(null), []);
   const closeOverview = useCallback(() => setOverview(false), []);
 
-  // Animation bookkeeping (refs, so they never cause re-renders)
-  const prevFront = useRef(0);
-  const dirRef = useRef(1); // last travel direction: 1 = next, -1 = previous
-  const spread = useRef(1); // 0 = cards flush, 1 = back cards peeking (opens on scroll)
-  const busy = useRef(false);
-  const reduced = useRef(false);
-
-  /** How far back a card sits in the deck: 0 = front, 1 = right behind it, … */
-  const depthOf = useCallback((i: number, f: number) => (i - f + n) % n, [n]);
-
-  /**
-   * Resting pose for a card at a given depth.
-   * Straight deck: no tilt, no side offset. Cards behind the front one sit a step higher
-   * and a touch smaller, so only their top edges peek out above it.
-   */
-  const pose = useCallback((depth: number) => {
-    const peek = window.innerWidth >= 640 ? 22 : 16;
-    const d = Math.min(depth, 3);
-    return { x: 0, y: -d * peek * spread.current, rotation: 0, scale: 1 - d * 0.05, opacity: depth > 3 ? 0 : 1 };
-  }, []);
-
-  /** Snap every card to its resting pose (no animation) */
-  const settle = useCallback(
-    (f: number) => {
-      cardRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = depthOf(i, f);
-        gsap.set(el, { ...pose(d), zIndex: 10 - d });
-      });
-    },
-    [depthOf, pose]
-  );
-
-  // First paint, resizing, and the deck opening up as you scroll in
   useGSAP(
     () => {
-      reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      settle(0);
-      const ro = new ResizeObserver(() => {
-        if (!busy.current) settle(prevFront.current);
-      });
-      if (fanRef.current) ro.observe(fanRef.current);
-
+      const items = gsap.utils.toArray<HTMLElement>(".stack-item", root.current);
+      const n = items.length;
+      if (n < 2) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        const proxy = { s: 0 };
-        spread.current = 0;
-        settle(prevFront.current);
-        gsap.to(proxy, {
-          s: 1,
-          ease: "none",
-          scrollTrigger: { trigger: fanRef.current, start: "top 85%", end: "top 40%", scrub: true },
-          onUpdate: () => {
-            spread.current = proxy.s;
-            if (!busy.current) settle(prevFront.current);
-          },
+        items.slice(0, -1).forEach((item, i) => {
+          const card = item.querySelector(".stack-card");
+          const shade = item.querySelector(".stack-shade");
+          // From when the next card starts coming up until the last card has landed
+          const st = { trigger: items[i + 1], start: "top bottom", endTrigger: items[n - 1], end: "top 40%", scrub: true };
+          gsap.to(card, { scale: 1 - (n - 1 - i) * 0.04, ease: "none", scrollTrigger: st });
+          gsap.to(shade, { opacity: 0.55, ease: "none", scrollTrigger: { ...st } });
         });
-        return () => {
-          spread.current = 1;
-        };
       });
-      return () => ro.disconnect();
     },
     { scope: root }
   );
 
-  // The swap.
-  // Next: the front card flicks off to the left, then tucks in at the back of the deck
-  //       while the cards behind step forward.
-  // Previous: the card from the back slides in from the left on top; the rest step back.
-  // Rapid clicks hand over from wherever the cards are, so it never jumps.
-  useEffect(() => {
-    const out = prevFront.current;
-    const inn = front;
-    if (out === inn) return;
-    prevFront.current = inn;
-
-    if (reduced.current) {
-      settle(inn);
-      return;
-    }
-
-    busy.current = true;
-    const D = 0.7;
-    const w = fanRef.current?.clientWidth ?? 400;
-    const fwd = dirRef.current > 0;
-    const k = fwd ? (inn - out + n) % n : (out - inn + n) % n; // cards leaving / arriving
-    const tl = gsap.timeline({
-      onComplete: () => {
-        busy.current = false;
-        settle(inn);
-      },
-    });
-    cardRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const oldD = depthOf(i, out);
-      const newD = depthOf(i, inn);
-      const target = pose(newD);
-      if (fwd && oldD < k) {
-        // leaving: flick out to the left, then reappear at the back
-        tl.set(el, { zIndex: 30 - oldD }, 0);
-        tl.to(el, { x: -w * 0.85, y: 0, scale: 0.96, opacity: 0, duration: D * 0.5, ease: "power2.in", overwrite: "auto" }, oldD * 0.05);
-        tl.set(el, { zIndex: 10 - newD, x: 0, y: target.y, scale: target.scale }, D * 0.55);
-        tl.to(el, { opacity: target.opacity, duration: 0.3, ease: "power1.out" }, D * 0.55);
-      } else if (!fwd && newD < k) {
-        // arriving: slide in from the left on top of the deck
-        tl.set(el, { zIndex: 30 - newD, x: -w * 0.85, y: 0, scale: 0.96, opacity: 0 }, 0);
-        tl.to(el, { ...target, duration: D * 0.75, ease: "power3.out", overwrite: "auto" }, 0.05 + newD * 0.05);
-      } else {
-        // the rest step forward (next) or back (previous) in the deck
-        tl.set(el, { zIndex: 10 - newD }, 0);
-        tl.to(el, { ...target, duration: D * 0.75, ease: "power3.inOut", overwrite: "auto" }, fwd ? D * 0.12 : 0);
-      }
-    });
-    const incoming = cardRefs.current[inn];
-    if (incoming) {
-      tl.fromTo(
-        incoming.querySelectorAll("[data-stagger]"),
-        { opacity: 0, y: 8 },
-        { opacity: 1, y: 0, duration: 0.45, stagger: 0.035, ease: "power2.out", overwrite: "auto" },
-        D * 0.3
-      );
-    }
-    return () => {
-      tl.kill();
-      busy.current = false;
-      // never leave a card's text half-faded if the swap was interrupted
-      const stagger = fanRef.current?.querySelectorAll("[data-stagger]");
-      if (stagger) gsap.set(stagger, { clearProps: "opacity,transform" });
-    };
-  }, [front, n, depthOf, pose, settle]);
-
-  const go = useCallback(
-    (dir: number) => {
-      dirRef.current = dir;
-      setFront((f) => (f + dir + n) % n);
-    },
-    [n]
-  );
-  // Dots / clicking a back card: go the short way round
-  const bringForward = (i: number) => {
-    dirRef.current = depthOf(i, front) <= n / 2 ? 1 : -1;
-    setFront(i);
-  };
-
-  // Swipe on touch screens: the front card follows your finger, then flicks to the next one
-  const drag = useRef<number | null>(null);
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse" || n < 2) return;
-    drag.current = e.clientX;
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (drag.current === null || busy.current) return;
-    const dx = e.clientX - drag.current;
-    const el = cardRefs.current[front];
-    if (el) gsap.set(el, { x: dx * 0.6 });
-  };
-  const onPointerUp = (e: React.PointerEvent) => {
-    if (drag.current === null) return;
-    const dx = e.clientX - drag.current;
-    drag.current = null;
-    if (Math.abs(dx) > 60) {
-      go(dx < 0 ? 1 : -1);
-      // They've learned the gesture: never show the swipe guide again on this device
-      try {
-        localStorage.setItem(SWIPE_SEEN_KEY, "1");
-      } catch {}
-    } else {
-      const el = cardRefs.current[front];
-      if (el) gsap.to(el, { ...pose(0), duration: 0.5, ease: "expo.out" });
-    }
-  };
-
   return (
-    <section id="work" ref={root} aria-labelledby="work-title" className="relative z-10 overflow-hidden bg-bg px-4 py-24 sm:px-6 sm:py-32 lg:px-10">
+    <section id="work" ref={root} aria-labelledby="work-title" className="relative z-10 bg-bg px-4 py-24 sm:px-6 sm:py-32 lg:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-end justify-between gap-6">
           <SectionLabel index="04" title="Projects" id="work-title" />
-          {/* Arrows: tablet & desktop only. Phones swipe instead (see SwipeGuide). */}
-          {n > 1 && (
-            <div className="mb-12 hidden items-center gap-2 sm:mb-16 sm:flex">
-              <AllProjectsButton onClick={() => setOverview(true)} />
-              <ArrowButton label="Previous project" onClick={() => go(-1)} Icon={ArrowLeft} />
-              <ArrowButton label="Next project" onClick={() => go(1)} Icon={ArrowRight} />
-            </div>
-          )}
-        </div>
-
-        {/* The deck. Card poses are set and animated by GSAP (above). */}
-        <div
-          ref={fanRef}
-          className="fan relative mx-auto max-w-[460px] touch-pan-y pb-8 pt-12 sm:pt-16"
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight") go(1);
-            if (e.key === "ArrowLeft") go(-1);
-          }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        >
-          {projects.map((p, i) => {
-            const isFront = i === front;
-            return (
-              <article
-                key={p.name}
-                ref={(el) => {
-                  cardRefs.current[i] = el;
-                }}
-                aria-label={p.name}
-                aria-hidden={!isFront}
-                onClick={() => !isFront && bringForward(i)}
-                className={`fan-card ${isFront ? "relative" : "absolute inset-x-0 bottom-8 top-12 cursor-pointer sm:top-16"}`}
-              >
-                <Card project={p} isFront={isFront} onView={() => setOpen(i)} />
-              </article>
-            );
-          })}
-          {n > 1 && <SwipeGuide fanRef={fanRef} />}
-        </div>
-
-        {/* Dots (clickable). On phones the arrows sit either side of them, within thumb reach. */}
-        {n > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-3">
-            <span className="sm:hidden">
-              <ArrowButton label="Previous project" onClick={() => go(-1)} Icon={ArrowLeft} />
-            </span>
-            <div className="flex justify-center gap-1">
-              {projects.map((p, i) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() => i !== front && bringForward(i)}
-                  aria-label={`Show ${p.name}`}
-                  aria-current={i === front}
-                  className="grid h-6 place-items-center px-1"
-                >
-                  <span className={`block h-1.5 rounded-full transition-all duration-500 ${i === front ? "w-6 bg-accent" : "w-1.5 bg-line"}`} />
-                </button>
-              ))}
-            </div>
-            <span className="sm:hidden">
-              <ArrowButton label="Next project" onClick={() => go(1)} Icon={ArrowRight} />
-            </span>
-          </div>
-        )}
-        {n > 1 && (
-          <div className="mt-3 flex justify-center sm:hidden">
+          <div className="mb-12 sm:mb-16">
             <AllProjectsButton onClick={() => setOverview(true)} />
           </div>
-        )}
+        </div>
+
+        <ol className="stack">
+          {projects.map((p, i) => (
+            <li
+              key={p.name}
+              className="stack-item sticky pb-[8svh] last:pb-0"
+              style={{ top: `calc(var(--stack-top) + ${i} * var(--stack-step))` }}
+            >
+              <StackCard project={p} onView={() => setOpen(i)} />
+            </li>
+          ))}
+        </ol>
       </div>
 
       {overview && createPortal(<AllProjectsPanel onClose={closeOverview} onPick={setOpen} />, document.body)}
       {open !== null && createPortal(<ProjectPanel project={projects[open]} onClose={closeDetails} />, document.body)}
     </section>
-  );
-}
-
-const SWIPE_SEEN_KEY = "erolvx-swipe-seen";
-
-/**
- * Phones only: a small hand-in-a-circle that glides left/right over the cards
- * with "Swipe to see more". Appears when the cards come into view, and closes
- * as soon as you scroll, tap or swipe. After one real swipe it never shows again.
- */
-function SwipeGuide({ fanRef }: { fanRef: React.RefObject<HTMLDivElement | null> }) {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    const fan = fanRef.current;
-    if (!fan) return;
-    const isPhone = window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches;
-    let seen = false;
-    try {
-      seen = localStorage.getItem(SWIPE_SEEN_KEY) === "1";
-    } catch {}
-    if (!isPhone || seen) return;
-
-    let visible = false;
-    let shownAtY = 0;
-    const hide = () => {
-      if (visible) {
-        visible = false;
-        setShow(false);
-      }
-    };
-    // Open when the cards are mostly on screen
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !visible) {
-          try {
-            if (localStorage.getItem(SWIPE_SEEN_KEY) === "1") return;
-          } catch {}
-          visible = true;
-          shownAtY = window.scrollY;
-          setShow(true);
-        } else if (!entry.isIntersecting) hide();
-      },
-      { threshold: 0.6 }
-    );
-    io.observe(fan);
-    // Close on a real scroll (a few px of jitter is ignored) or any touch on the cards
-    const onScroll = () => {
-      if (visible && Math.abs(window.scrollY - shownAtY) > 40) hide();
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    fan.addEventListener("pointerdown", hide);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      fan.removeEventListener("pointerdown", hide);
-    };
-  }, [fanRef]);
-
-  return (
-    <div
-      aria-hidden="true"
-      className={`swipe-guide pointer-events-none absolute inset-x-0 top-[42%] z-30 flex flex-col items-center gap-2 transition-opacity duration-300 ${
-        show ? "opacity-100" : "opacity-0"
-      }`}
-    >
-      <span className="swipe-guide-hand grid size-12 place-items-center rounded-full bg-fg text-bg shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
-        <Pointer className="size-5" strokeWidth={2} />
-      </span>
-      <span className="rounded-full bg-fg/90 px-3 py-1 text-xs font-medium text-bg">Swipe to see more</span>
-    </div>
   );
 }
 
@@ -370,19 +86,6 @@ function AllProjectsButton({ onClick }: { onClick: () => void }) {
     >
       All projects
       <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2} aria-hidden="true" />
-    </button>
-  );
-}
-
-function ArrowButton({ label, onClick, Icon }: { label: string; onClick: () => void; Icon: LucideIcon }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="grid size-11 place-items-center rounded-full border border-line text-fg transition-colors hover:border-fg"
-    >
-      <Icon className="size-4" strokeWidth={2} />
     </button>
   );
 }
@@ -468,47 +171,71 @@ function Status({ status }: { status: Project["status"] }) {
   return null;
 }
 
-function Card({ project, isFront, onView }: { project: Project; isFront: boolean; onView: () => void }) {
+/** First screenshot from the project's story, if any (used as the card's cover) */
+function coverOf(project: Project) {
+  return project.steps.map((st) => st.image).find(Boolean) ?? "";
+}
+
+function StackCard({ project, onView }: { project: Project; onView: () => void }) {
+  const cover = coverOf(project);
   return (
-    <div className="card-inner flex h-full min-h-[360px] flex-col gap-5 rounded-[28px] border border-line bg-card p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)] sm:p-7">
-      <div data-stagger className="flex flex-wrap gap-1.5">
-        <Badge strong>{project.index}</Badge>
-        {project.badges.map((b) => (
-          <Badge key={b}>{b}</Badge>
-        ))}
+    <article
+      aria-label={project.name}
+      className="stack-card relative grid origin-top overflow-hidden rounded-[28px] border border-line bg-card shadow-[0_-20px_50px_-30px_rgba(0,0,0,0.5)] sm:min-h-[400px] sm:grid-cols-[1.15fr_1fr]"
+    >
+      <div className="flex flex-col gap-5 p-6 sm:p-8">
+        <div className="flex flex-wrap gap-1.5">
+          <Badge strong>{project.index}</Badge>
+          {project.badges.map((b) => (
+            <Badge key={b}>{b}</Badge>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-4">
+          <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} />
+          <h3 className="text-xl font-bold leading-tight tracking-[-0.02em] sm:text-2xl">{project.title}</h3>
+        </div>
+
+        <p className="text-base leading-relaxed text-muted">{project.summary}</p>
+
+        <ul className="flex flex-wrap gap-1.5" aria-label="Built with">
+          {project.tags.slice(0, 4).map((t) => (
+            <li key={t} className="rounded-full bg-bg px-2.5 py-1 text-xs font-medium text-muted">
+              {t}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onView}
+            className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition-transform hover:-translate-y-0.5"
+          >
+            View project
+            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.2} aria-hidden="true" />
+          </button>
+          <Status status={project.status} />
+        </div>
       </div>
 
-      <div data-stagger className="flex items-center gap-4">
-        <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} />
-        <h3 className="text-xl font-bold leading-tight tracking-[-0.02em] sm:text-2xl">{project.title}</h3>
+      {/* Cover (tablet & desktop): a screenshot if the project has one, otherwise its logo on a dot grid */}
+      <div aria-hidden="true" className="relative hidden border-l border-line sm:block">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover object-top" loading="lazy" />
+        ) : (
+          <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle,var(--line)_1px,transparent_1.5px)] bg-[length:14px_14px]">
+            <div className="scale-[1.6]">
+              <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} size="lg" />
+            </div>
+          </div>
+        )}
       </div>
 
-      <p data-stagger className="text-base leading-relaxed text-muted">{project.summary}</p>
-
-      <ul data-stagger className="flex flex-wrap gap-1.5" aria-label="Built with">
-        {project.tags.slice(0, 4).map((t) => (
-          <li key={t} className="rounded-full bg-bg px-2.5 py-1 text-xs font-medium text-muted">
-            {t}
-          </li>
-        ))}
-      </ul>
-
-      <div data-stagger className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onView();
-          }}
-          tabIndex={isFront ? 0 : -1}
-          className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition-transform hover:-translate-y-0.5"
-        >
-          View project
-          <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.2} aria-hidden="true" />
-        </button>
-        <Status status={project.status} />
-      </div>
-    </div>
+      {/* Dims the card as the next one slides over it (animated in Projects) */}
+      <span aria-hidden="true" className="stack-shade pointer-events-none absolute inset-0 bg-bg opacity-0" />
+    </article>
   );
 }
 
