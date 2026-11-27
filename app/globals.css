@@ -174,12 +174,20 @@ html.lenis body {
   -webkit-mask-size: 5px 5px;
   mask-size: 5px 5px;
 }
-/* Light mode: the pale page shows between the dots and washes the photo out,
-   so use fatter dots and a bit more contrast to keep darks dark. */
+/* Light mode mirrors dark mode: the photo sits back a little (softer, medium dots) so the
+   blended name reads as dark, dotted letters on top of it while your face stays clear. */
 [data-theme="light"] .halftone {
-  filter: grayscale(1) contrast(1.35) brightness(0.95);
-  -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 60%, transparent 68%);
+  opacity: 0.85;
+  filter: grayscale(1) contrast(1.45) brightness(0.92);
+  -webkit-mask-image: radial-gradient(circle, #000 53%, transparent 61%);
+  mask-image: radial-gradient(circle, #000 53%, transparent 61%);
+}
+/* Phones: the whole name sits on the photo, so use the finer dark-mode dots for legibility */
+@media (max-width: 639px) {
+  [data-theme="light"] .halftone {
+    -webkit-mask-image: radial-gradient(circle, #000 46%, transparent 54%);
+    mask-image: radial-gradient(circle, #000 46%, transparent 54%);
+  }
 }
 
 /* ─────────────────────────────────────────────

@@ -118,9 +118,8 @@ export default function Hero() {
           </a>
         </div>
 
-        {/* The name — giant, anchored to the bottom.
-            Dark mode: difference blend (inverts over the photo).
-            Light mode: solid black (see .hero-name in globals.css). */}
+        {/* The name — giant, anchored to the bottom. Difference blend in both themes:
+            it inverts where it crosses the photo. */}
         <h1 className="hero-name blend display-name absolute bottom-[3svh] left-[2vw] z-[2] uppercase">
           <NameLines />
           <span className="sr-only"> — {site.tagline.lead} {site.tagline.rest}</span>
