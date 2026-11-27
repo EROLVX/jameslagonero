@@ -264,6 +264,16 @@ html.custom-cursor * {
 .cursor-dot[data-mode="link"] {
   background-color: transparent;
 }
+/* "ring": over big clickable areas (whole cards), a small hollow circle that follows the mouse */
+.cursor-dot[data-mode="ring"] {
+  width: 36px;
+  height: 36px;
+  background-color: transparent;
+}
+.cursor-dot[data-mode="ring"].is-down {
+  width: 30px;
+  height: 30px;
+}
 .cursor-dot[data-mode="text"] {
   width: 64px;
   height: 64px;

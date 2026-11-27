@@ -55,9 +55,19 @@ export default function Cursor() {
       const clickable = target?.closest?.(CLICKABLE) as HTMLElement | null;
 
       if (clickable) {
-        // Snap: the ring wraps the link/button (a rounded outline), centred on it,
-        // drifting slightly toward the mouse so it still feels connected to your hand.
         const r = clickable.getBoundingClientRect();
+        // Big clickable areas (e.g. whole project cards): just a small ring that follows
+        // the mouse; wrapping them in a giant outline looks clumsy.
+        if (r.width > 320 || r.height > 120) {
+          el.style.width = "";
+          el.style.height = "";
+          el.dataset.mode = "ring";
+          toX(e.clientX);
+          toY(e.clientY);
+          return;
+        }
+        // Small links/buttons: the ring wraps them (a rounded outline), centred on them,
+        // drifting slightly toward the mouse so it still feels connected to your hand.
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
         el.dataset.mode = "link";
