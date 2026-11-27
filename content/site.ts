@@ -265,13 +265,39 @@ export const site = {
 
   /**
    * EXPERIENCE & CREDENTIALS (one section; each half shows only when it has a real entry).
-   * Certifications: `verify` is the certificate's public verification URL.
+   * Certifications: `verify` is either a public verification URL ("Verify ↗") or a
+   *   certificate file in /public/certificates ("View ↗"). `note` is optional (e.g. "40-hour training").
    * Experience: newest first. `text` is optional (one line on what you did).
    */
   certifications: [
-    { title: "[CERT TITLE]", issuer: "[ISSUER]", date: "[DATE]", verify: "[VERIFY LINK]" },
-    { title: "[CERT TITLE]", issuer: "[ISSUER]", date: "[DATE]", verify: "[VERIFY LINK]" },
-    { title: "[CERT TITLE]", issuer: "[ISSUER]", date: "[DATE]", verify: "[VERIFY LINK]" },
+    {
+      title: "Introduction to Cybersecurity",
+      issuer: "Cisco Networking Academy",
+      date: "May 2026",
+      note: "Course completion",
+      verify: "/certificates/cisco-introduction-to-cybersecurity.pdf",
+    },
+    {
+      title: "Introduction to Data Science with Python",
+      issuer: "DICT Region VI · ILCDB",
+      date: "May 2026",
+      note: "40-hour training",
+      verify: "/certificates/dict-data-science-python.jpg",
+    },
+    {
+      title: "Startup Ideation Workshop",
+      issuer: "DICT Region VI",
+      date: "Jun 2026",
+      note: "Workshop attendance",
+      verify: "/certificates/dict-startup-ideation-workshop.pdf",
+    },
+    {
+      title: "CHED-RAISE 2026",
+      issuer: "CHED-RAISE",
+      date: "2026",
+      note: "Achievement recognition",
+      verify: "/certificates/ched-raise-2026.png",
+    },
   ],
 
   experience: [

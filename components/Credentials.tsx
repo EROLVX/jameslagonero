@@ -68,6 +68,9 @@ export default function Credentials({ index }: { index: string }) {
               <ul className={`grid gap-3 ${both ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                 {certs.map((c, i) => {
                   const canVerify = visible(c.verify);
+                  // A file we host → "View"; an issuer's verification page → "Verify"
+                  const isFile = c.verify.startsWith("/");
+                  const note = "note" in c ? c.note : "";
                   return (
                     <li key={i} data-reveal>
                       <div className="flex items-center gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5">
@@ -80,6 +83,7 @@ export default function Credentials({ index }: { index: string }) {
                             {c.issuer}
                             {visible(c.date) ? <span> · {c.date}</span> : null}
                           </p>
+                          {note ? <p className="mt-1 text-xs font-medium uppercase tracking-[0.1em] text-muted/80">{note}</p> : null}
                         </div>
                         {canVerify && (
                           <a
@@ -88,8 +92,8 @@ export default function Credentials({ index }: { index: string }) {
                             rel="noreferrer"
                             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-medium text-accent-text underline-offset-4 hover:underline"
                           >
-                            Verify <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden="true" />
-                            <span className="sr-only">{c.title}</span>
+                            {isFile ? "View" : "Verify"} <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden="true" />
+                            <span className="sr-only">{c.title} certificate</span>
                           </a>
                         )}
                       </div>
