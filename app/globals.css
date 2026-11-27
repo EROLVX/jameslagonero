@@ -177,8 +177,6 @@ html.lenis body {
 /* Light mode: the pale page shows between the dots and washes the photo out,
    so use fatter dots and a bit more contrast to keep darks dark. */
 [data-theme="light"] .halftone {
-  /* softer grey dots so the solid black name stays clearly readable on top */
-  opacity: 0.6;
   filter: grayscale(1) contrast(1.35) brightness(0.95);
   -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%);
   mask-image: radial-gradient(circle, #000 60%, transparent 68%);
@@ -188,10 +186,8 @@ html.lenis body {
    Hero name in light mode: solid black letters (no inversion),
    with your face showing as white dots inside them (.name-dots overlay).
    ───────────────────────────────────────────── */
-[data-theme="light"] .hero-name {
-  mix-blend-mode: normal;
-  color: var(--fg);
-}
+/* Light mode uses the same difference blend as dark mode: white letters read as black
+   on the pale page and invert to light where they cross the photo. */
 .name-dots {
   display: none;
   -webkit-mask-size: contain;
@@ -202,9 +198,7 @@ html.lenis body {
   mask-repeat: no-repeat;
 }
 /* Light mode: a light touch of the face as small white dots inside the black letters */
-[data-theme="light"] .name-dots {
-  display: block;
-}
+
 /* Line the copy up with the real name. The box starts at 42% of the hero's width
    (it's 58% wide, right-aligned), so shift left by 42/58 of the box = 72.41%. */
 .name-dots-text {
