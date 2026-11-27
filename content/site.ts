@@ -267,6 +267,7 @@ export const site = {
    * EXPERIENCE & CREDENTIALS (one section; each half shows only when it has a real entry).
    * Certifications: `verify` is either a public verification URL ("Verify ↗") or a
    *   certificate file in /public/certificates ("View ↗"). `note` is optional (e.g. "40-hour training").
+   *   `logo` is the issuer's logo (image in /public); without one, `mark` (short text) is shown in the badge.
    * Experience: newest first. `text` is optional (one line on what you did).
    */
   certifications: [
@@ -275,6 +276,7 @@ export const site = {
       issuer: "Cisco Networking Academy",
       date: "May 2026",
       note: "Course completion",
+      logo: "/certificates/cisco-logo.svg",
       verify: "/certificates/cisco-introduction-to-cybersecurity.pdf",
     },
     {
@@ -282,6 +284,7 @@ export const site = {
       issuer: "DICT Region VI · ILCDB",
       date: "May 2026",
       note: "40-hour training",
+      logo: "/certificates/dict-seal.png",
       verify: "/certificates/dict-data-science-python.jpg",
     },
     {
@@ -289,6 +292,7 @@ export const site = {
       issuer: "DICT Region VI",
       date: "Jun 2026",
       note: "Workshop attendance",
+      logo: "/certificates/dict-seal.png",
       verify: "/certificates/dict-startup-ideation-workshop.pdf",
     },
     {
@@ -296,6 +300,8 @@ export const site = {
       issuer: "CHED-RAISE",
       date: "2026",
       note: "Achievement recognition",
+      logo: "",
+      mark: "CHED",
       verify: "/certificates/ched-raise-2026.png",
     },
   ],
