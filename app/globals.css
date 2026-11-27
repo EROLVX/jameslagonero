@@ -201,7 +201,10 @@ html.lenis body {
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-/* (kept for reference: the face-in-letters overlay; off in both themes, the solid name reads better) */
+/* Light mode: a light touch of the face as small white dots inside the black letters */
+[data-theme="light"] .name-dots {
+  display: block;
+}
 /* Line the copy up with the real name. The box starts at 42% of the hero's width
    (it's 58% wide, right-aligned), so shift left by 42/58 of the box = 72.41%. */
 .name-dots-text {
@@ -225,8 +228,8 @@ html.lenis body {
 }
 .name-dots-text .hero-line {
   color: transparent;
-  /* small, soft grey-white dots: a hint of the face, letters stay solid black */
-  background-image: radial-gradient(circle, rgba(244, 244, 241, 0.42) 28%, transparent 36%);
+  /* small, faint white dots: just a hint of the face, the letters stay clearly black */
+  background-image: radial-gradient(circle, rgba(244, 244, 241, 0.3) 26%, transparent 34%);
   background-size: 5px 5px;
   -webkit-background-clip: text;
   background-clip: text;
