@@ -26,6 +26,9 @@ export default function Projects() {
   const n: number = projects.length;
   const [front, setFront] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
+  const [overview, setOverview] = useState(false);
+  const closeDetails = useCallback(() => setOpen(null), []);
+  const closeOverview = useCallback(() => setOverview(false), []);
 
   // Animation bookkeeping (refs, so they never cause re-renders)
   const prevFront = useRef(0);
@@ -104,7 +107,9 @@ export default function Projects() {
     { scope: root }
   );
 
-  // The swap: old front lifts and tucks behind; new front glides forward and takes the top halfway through
+  // The swap: one continuous glide. Every card moves to its new place together with a soft
+  // ease-in-out; the incoming card takes the top a third of the way in, and its content settles.
+  // Rapid clicks hand over from wherever the cards are, so it never jumps.
   useEffect(() => {
     const out = prevFront.current;
     const inn = front;
@@ -117,33 +122,39 @@ export default function Projects() {
     }
 
     busy.current = true;
-    const dir = dirRef.current;
+    const D = 0.75;
     const tl = gsap.timeline({
       onComplete: () => {
         busy.current = false;
         settle(inn);
       },
     });
-
     cardRefs.current.forEach((el, i) => {
       if (!el) return;
       const pos = posOf(i, inn);
-      const rest = pose(pos);
-      if (i === out) {
-        tl.to(el, { y: -14, scale: 0.97, rotation: 0, duration: 0.22, ease: "power2.out", overwrite: "auto" }, 0)
-          .set(el, { zIndex: 10 - Math.abs(pos) }, 0.24)
-          .to(el, { ...rest, duration: 0.7, ease: "expo.out" }, 0.22);
-      } else if (i === inn) {
-        tl.set(el, { zIndex: 20 }, 0.24)
-          .to(el, { ...pose(0), duration: 0.8, ease: "expo.out", overwrite: "auto" }, 0.1)
-          .from(el.querySelectorAll("[data-stagger]"), { opacity: 0, y: 10, duration: 0.5, stagger: 0.045, ease: "power2.out" }, 0.3);
-      } else {
-        tl.to(el, { ...rest, duration: 0.7, ease: "expo.out", overwrite: "auto" }, 0);
-      }
+      const { opacity, ...place } = pose(pos);
+      tl.to(el, { ...place, duration: D, ease: "power3.inOut", overwrite: "auto" }, 0);
+      tl.set(el, { zIndex: i === inn ? 20 : 10 - Math.abs(pos) }, D * 0.32);
+      // Fades are separate so nothing is see-through while it's on top:
+      // the incoming card turns solid right away; the others dim only once they're behind.
+      if (i === inn) tl.to(el, { opacity, duration: 0.22, ease: "power1.out" }, 0);
+      else tl.to(el, { opacity, duration: 0.4, ease: "power1.inOut" }, D * 0.32);
     });
+    const incoming = cardRefs.current[inn];
+    if (incoming) {
+      tl.fromTo(
+        incoming.querySelectorAll("[data-stagger]"),
+        { opacity: 0.3, y: 8 },
+        { opacity: 1, y: 0, duration: 0.5, stagger: 0.035, ease: "power2.out", overwrite: "auto" },
+        D * 0.35
+      );
+    }
     return () => {
-      tl.progress(1).kill();
+      tl.kill();
       busy.current = false;
+      // never leave a card's text half-faded if the swap was interrupted
+      const stagger = fanRef.current?.querySelectorAll("[data-stagger]");
+      if (stagger) gsap.set(stagger, { clearProps: "opacity,transform" });
     };
   }, [front, posOf, pose, settle]);
 
@@ -194,7 +205,8 @@ export default function Projects() {
           <SectionLabel index="04" title="Selected work" id="work-title" />
           {/* Arrows: tablet & desktop only. Phones swipe instead (see SwipeGuide). */}
           {n > 1 && (
-            <div className="mb-12 hidden gap-2 sm:mb-16 sm:flex">
+            <div className="mb-12 hidden items-center gap-2 sm:mb-16 sm:flex">
+              <AllProjectsButton onClick={() => setOverview(true)} />
               <ArrowButton label="Previous project" onClick={() => go(-1)} Icon={ArrowLeft} />
               <ArrowButton label="Next project" onClick={() => go(1)} Icon={ArrowRight} />
             </div>
@@ -259,10 +271,15 @@ export default function Projects() {
             </span>
           </div>
         )}
+        {n > 1 && (
+          <div className="mt-3 flex justify-center sm:hidden">
+            <AllProjectsButton onClick={() => setOverview(true)} />
+          </div>
+        )}
       </div>
 
-      {open !== null &&
-        createPortal(<ProjectPanel project={projects[open]} onClose={() => setOpen(null)} />, document.body)}
+      {overview && createPortal(<AllProjectsPanel onClose={closeOverview} onPick={setOpen} />, document.body)}
+      {open !== null && createPortal(<ProjectPanel project={projects[open]} onClose={closeDetails} />, document.body)}
     </section>
   );
 }
@@ -338,6 +355,19 @@ function SwipeGuide({ fanRef }: { fanRef: React.RefObject<HTMLDivElement | null>
   );
 }
 
+function AllProjectsButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-medium uppercase tracking-[0.14em] text-muted transition-colors hover:text-fg"
+    >
+      All projects
+      <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2} aria-hidden="true" />
+    </button>
+  );
+}
+
 function ArrowButton({ label, onClick, Icon }: { label: string; onClick: () => void; Icon: LucideIcon }) {
   return (
     <button
@@ -360,6 +390,7 @@ function AppIcon({ icon, logo, size = "md" }: { icon: string; logo?: string; siz
         src={logo}
         alt=""
         aria-hidden="true"
+        data-icon
         className={`shrink-0 rounded-[22%] border border-line object-cover ${size === "lg" ? "size-16" : "size-14"}`}
       />
     );
@@ -433,7 +464,7 @@ function Status({ status }: { status: Project["status"] }) {
 
 function Card({ project, isFront, onView }: { project: Project; isFront: boolean; onView: () => void }) {
   return (
-    <div className="flex h-full min-h-[360px] flex-col gap-5 rounded-[28px] border border-line bg-card p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)] sm:p-7">
+    <div className="card-inner flex h-full min-h-[360px] flex-col gap-5 rounded-[28px] border border-line bg-card p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)] sm:p-7">
       <div data-stagger className="flex flex-wrap gap-1.5">
         <Badge strong>{project.index}</Badge>
         {project.badges.map((b) => (
@@ -475,37 +506,65 @@ function Card({ project, isFront, onView }: { project: Project; isFront: boolean
   );
 }
 
-/** Details panel: slides up over the page with the full story, stack and links. */
-function ProjectPanel({ project, onClose }: { project: Project; onClose: () => void }) {
+/* ─────────── Sheets (details panel + all-projects overview) ─────────── */
+
+// Several sheets can be open at once (overview → project details), so scroll locking
+// and Escape are shared: only the top sheet reacts to Escape, and the page unlocks
+// when the last sheet closes.
+const sheetStack: number[] = [];
+let sheetSeq = 0;
+
+/** A panel that slides up over the page. Closes with ✕, Escape, or a click outside. */
+function Sheet({
+  label,
+  header,
+  onClose,
+  children,
+  layer = 60,
+}: {
+  label: string;
+  header: React.ReactNode;
+  onClose: () => void;
+  children: React.ReactNode;
+  layer?: number;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [shown, setShown] = useState(false);
-  const n = project.steps.length;
-  const links = project.links.filter((l) => !isPlaceholder(l.href));
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
+    const id = ++sheetSeq;
     const prevFocus = document.activeElement as HTMLElement | null;
-    window.dispatchEvent(new Event("scroll-lock"));
-    document.documentElement.style.overflow = "hidden";
+    if (sheetStack.length === 0) {
+      window.dispatchEvent(new Event("scroll-lock"));
+      document.documentElement.style.overflow = "hidden";
+    }
+    sheetStack.push(id);
     requestAnimationFrame(() => setShown(true));
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && sheetStack[sheetStack.length - 1] === id) onCloseRef.current();
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = "";
-      window.dispatchEvent(new Event("scroll-unlock"));
+      const at = sheetStack.indexOf(id);
+      if (at !== -1) sheetStack.splice(at, 1);
+      if (sheetStack.length === 0) {
+        document.documentElement.style.overflow = "";
+        window.dispatchEvent(new Event("scroll-unlock"));
+      }
       prevFocus?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`${project.name} details`}>
-      {/* Backdrop */}
+    <div className="fixed inset-0" style={{ zIndex: layer }} role="dialog" aria-modal="true" aria-label={label}>
       <div
         onClick={onClose}
         className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`}
       />
-      {/* Sheet */}
       <div
         data-lenis-prevent
         className={`absolute inset-x-0 bottom-0 top-10 overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-line bg-bg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inset-x-6 sm:top-14 lg:inset-x-[max(2.5rem,calc((100vw-64rem)/2))] ${
@@ -513,76 +572,145 @@ function ProjectPanel({ project, onClose }: { project: Project; onClose: () => v
         }`}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-bg/85 px-5 py-4 backdrop-blur-md sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} />
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">{project.kind}</p>
-              <h2 className="truncate text-xl font-bold tracking-[-0.02em] sm:text-2xl">{project.title}</h2>
-            </div>
-          </div>
+          <div className="flex min-w-0 items-center gap-3">{header}</div>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Close project details"
+            aria-label={`Close ${label}`}
             className="grid size-11 shrink-0 place-items-center rounded-full border border-line transition-colors hover:border-fg"
           >
             <X className="size-4" strokeWidth={2.2} />
           </button>
         </div>
-
-        <div className="px-5 py-8 sm:px-8 sm:py-10">
-          <div className="flex flex-wrap gap-1.5">
-            {project.badges.map((b) => (
-              <Badge key={b}>{b}</Badge>
-            ))}
-          </div>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">{project.summary}</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Status status={project.status} />
-            {links.map((l) => (
-              <a
-                key={l.label}
-                href={l.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-fg"
-              >
-                {l.label}
-                <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-
-          {/* The story */}
-          <ol className="mt-12 flex flex-col gap-14">
-            {project.steps.map((s, i) => (
-              <li key={s.title} className="grid items-center gap-6 md:grid-cols-[1fr_1.2fr] md:gap-10">
-                <div>
-                  <p className="text-sm font-medium tabular-nums text-accent-text">
-                    {String(i + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-                  </p>
-                  <h3 className="mt-2 text-2xl font-bold leading-tight tracking-[-0.03em] sm:text-3xl">{s.title}</h3>
-                  <p className="mt-3 max-w-md text-base leading-relaxed text-muted sm:text-lg">{s.text}</p>
-                </div>
-                <Visual image={s.image} caption={s.caption} project={project.name} step={i + 1} n={n} title={s.title} />
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-14 border-t border-line pt-6">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Built with</p>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {project.tags.map((t) => (
-                <li key={t} className="rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-medium">
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        {children}
       </div>
     </div>
+  );
+}
+
+/** Details panel: the full story, stack and links of one project. */
+function ProjectPanel({ project, onClose }: { project: Project; onClose: () => void }) {
+  const n = project.steps.length;
+  const links = project.links.filter((l) => !isPlaceholder(l.href));
+
+  return (
+    <Sheet
+      label={`${project.name} details`}
+      layer={70}
+      onClose={onClose}
+      header={
+        <>
+          <AppIcon icon={project.icon} logo={"logo" in project ? project.logo : undefined} />
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">{project.kind}</p>
+            <h2 className="truncate text-xl font-bold tracking-[-0.02em] sm:text-2xl">{project.title}</h2>
+          </div>
+        </>
+      }
+    >
+      <div className="px-5 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-wrap gap-1.5">
+          {project.badges.map((b) => (
+            <Badge key={b}>{b}</Badge>
+          ))}
+        </div>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">{project.summary}</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Status status={project.status} />
+          {links.map((l) => (
+            <a
+              key={l.label}
+              href={l.href}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-fg"
+            >
+              {l.label}
+              <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+
+        {/* The story */}
+        <ol className="mt-12 flex flex-col gap-14">
+          {project.steps.map((s, i) => (
+            <li key={s.title} className="grid items-center gap-6 md:grid-cols-[1fr_1.2fr] md:gap-10">
+              <div>
+                <p className="text-sm font-medium tabular-nums text-accent-text">
+                  {String(i + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
+                </p>
+                <h3 className="mt-2 text-2xl font-bold leading-tight tracking-[-0.03em] sm:text-3xl">{s.title}</h3>
+                <p className="mt-3 max-w-md text-base leading-relaxed text-muted sm:text-lg">{s.text}</p>
+              </div>
+              <Visual image={s.image} caption={s.caption} project={project.name} step={i + 1} n={n} title={s.title} />
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-14 border-t border-line pt-6">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Built with</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {project.tags.map((t) => (
+              <li key={t} className="rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-medium">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** "All projects": a clean grid of every project. Picking one opens its details on top. */
+function AllProjectsPanel({ onClose, onPick }: { onClose: () => void; onPick: (i: number) => void }) {
+  const projects = site.projects;
+  return (
+    <Sheet
+      label="All projects"
+      layer={60}
+      onClose={onClose}
+      header={
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Selected work</p>
+          <h2 className="text-xl font-bold tracking-[-0.02em] sm:text-2xl">
+            All projects <span className="text-muted">({projects.length})</span>
+          </h2>
+        </div>
+      }
+    >
+      <ul className="grid gap-4 px-5 py-8 sm:grid-cols-2 sm:px-8 sm:py-10">
+        {projects.map((p, i) => (
+          <li key={p.name}>
+            <button
+              type="button"
+              onClick={() => onPick(i)}
+              className="overview-card group flex h-full w-full flex-col gap-4 rounded-[22px] border border-line bg-card p-5 text-left sm:p-6"
+            >
+              <div className="flex items-center gap-4">
+                <AppIcon icon={p.icon} logo={"logo" in p ? p.logo : undefined} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium tabular-nums text-muted">{p.index}</p>
+                  <h3 className="text-lg font-bold leading-tight tracking-[-0.02em]">{p.title}</h3>
+                </div>
+                <ArrowUpRight
+                  className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-text"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="text-sm leading-relaxed text-muted">{p.summary}</p>
+              <div className="mt-auto flex flex-wrap gap-1.5">
+                {p.badges.map((b) => (
+                  <Badge key={b}>{b}</Badge>
+                ))}
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }
 
