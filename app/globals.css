@@ -396,6 +396,15 @@ html.custom-cursor * {
   }
 }
 
+/* Project deck (components/Projects.tsx): cards behind the front one show only their
+   clean top edge, so their content is hidden until they come to the front. */
+.fan-card [data-stagger] {
+  transition: opacity 0.3s ease;
+}
+.fan-card[aria-hidden="true"] [data-stagger] {
+  opacity: 0;
+}
+
 /* Tech stack chips (components/TechStack.tsx): tiny grey logos take their brand colour on hover. */
 .stack-chip {
   transition: border-color 0.3s ease;

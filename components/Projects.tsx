@@ -33,34 +33,23 @@ export default function Projects() {
 
   // Animation bookkeeping (refs, so they never cause re-renders)
   const prevFront = useRef(0);
-  const dirRef = useRef(-1); // last travel direction; -1 at start so the back card peeks on the right
-  const spread = useRef(1); // 0 = stacked, 1 = fanned (opens on scroll)
+  const dirRef = useRef(1); // last travel direction: 1 = next, -1 = previous
+  const spread = useRef(1); // 0 = cards flush, 1 = back cards peeking (opens on scroll)
   const busy = useRef(false);
   const reduced = useRef(false);
 
-  /** Where a card sits relative to the front card: 0 = front, +1 = right, -1 = left */
-  const posOf = useCallback(
-    (i: number, f: number) => {
-      if (n === 2) return i === f ? 0 : -dirRef.current; // with two cards, the back one sits opposite the last move
-      let pos = i - f;
-      if (pos > n / 2) pos -= n;
-      if (pos < -n / 2) pos += n;
-      return pos;
-    },
-    [n]
-  );
+  /** How far back a card sits in the deck: 0 = front, 1 = right behind it, … */
+  const depthOf = useCallback((i: number, f: number) => (i - f + n) % n, [n]);
 
   /**
-   * Resting pose for a card at a given position.
-   * Straight stack: no rotation, side cards stay level (vertically centred) and
-   * tuck in close behind the front card, a little smaller and dimmer.
+   * Resting pose for a card at a given depth.
+   * Straight deck: no tilt, no side offset. Cards behind the front one sit a step higher
+   * and a touch smaller, so only their top edges peek out above it.
    */
-  const pose = useCallback((pos: number) => {
-    const w = fanRef.current?.clientWidth ?? 400;
-    const offset = w * (window.innerWidth >= 640 ? 0.4 : 0.3);
-    const a = Math.abs(pos);
-    const s = spread.current;
-    return { x: pos * offset * s, y: 0, rotation: 0, scale: 1 - a * 0.1, opacity: 1 - a * 0.5 };
+  const pose = useCallback((depth: number) => {
+    const peek = window.innerWidth >= 640 ? 22 : 16;
+    const d = Math.min(depth, 3);
+    return { x: 0, y: -d * peek * spread.current, rotation: 0, scale: 1 - d * 0.05, opacity: depth > 3 ? 0 : 1 };
   }, []);
 
   /** Snap every card to its resting pose (no animation) */
@@ -68,14 +57,14 @@ export default function Projects() {
     (f: number) => {
       cardRefs.current.forEach((el, i) => {
         if (!el) return;
-        const pos = posOf(i, f);
-        gsap.set(el, { ...pose(pos), zIndex: 10 - Math.abs(pos) });
+        const d = depthOf(i, f);
+        gsap.set(el, { ...pose(d), zIndex: 10 - d });
       });
     },
-    [posOf, pose]
+    [depthOf, pose]
   );
 
-  // First paint, resizing, and the fan opening as you scroll in
+  // First paint, resizing, and the deck opening up as you scroll in
   useGSAP(
     () => {
       reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,8 +97,10 @@ export default function Projects() {
     { scope: root }
   );
 
-  // The swap: one continuous glide. Every card moves to its new place together with a soft
-  // ease-in-out; the incoming card takes the top a third of the way in, and its content settles.
+  // The swap.
+  // Next: the front card flicks off to the left, then tucks in at the back of the deck
+  //       while the cards behind step forward.
+  // Previous: the card from the back slides in from the left on top; the rest step back.
   // Rapid clicks hand over from wherever the cards are, so it never jumps.
   useEffect(() => {
     const out = prevFront.current;
@@ -123,7 +114,10 @@ export default function Projects() {
     }
 
     busy.current = true;
-    const D = 0.75;
+    const D = 0.7;
+    const w = fanRef.current?.clientWidth ?? 400;
+    const fwd = dirRef.current > 0;
+    const k = fwd ? (inn - out + n) % n : (out - inn + n) % n; // cards leaving / arriving
     const tl = gsap.timeline({
       onComplete: () => {
         busy.current = false;
@@ -132,22 +126,32 @@ export default function Projects() {
     });
     cardRefs.current.forEach((el, i) => {
       if (!el) return;
-      const pos = posOf(i, inn);
-      const { opacity, ...place } = pose(pos);
-      tl.to(el, { ...place, duration: D, ease: "power3.inOut", overwrite: "auto" }, 0);
-      tl.set(el, { zIndex: i === inn ? 20 : 10 - Math.abs(pos) }, D * 0.32);
-      // Fades are separate so nothing is see-through while it's on top:
-      // the incoming card turns solid right away; the others dim only once they're behind.
-      if (i === inn) tl.to(el, { opacity, duration: 0.22, ease: "power1.out" }, 0);
-      else tl.to(el, { opacity, duration: 0.4, ease: "power1.inOut" }, D * 0.32);
+      const oldD = depthOf(i, out);
+      const newD = depthOf(i, inn);
+      const target = pose(newD);
+      if (fwd && oldD < k) {
+        // leaving: flick out to the left, then reappear at the back
+        tl.set(el, { zIndex: 30 - oldD }, 0);
+        tl.to(el, { x: -w * 0.85, y: 0, scale: 0.96, opacity: 0, duration: D * 0.5, ease: "power2.in", overwrite: "auto" }, oldD * 0.05);
+        tl.set(el, { zIndex: 10 - newD, x: 0, y: target.y, scale: target.scale }, D * 0.55);
+        tl.to(el, { opacity: target.opacity, duration: 0.3, ease: "power1.out" }, D * 0.55);
+      } else if (!fwd && newD < k) {
+        // arriving: slide in from the left on top of the deck
+        tl.set(el, { zIndex: 30 - newD, x: -w * 0.85, y: 0, scale: 0.96, opacity: 0 }, 0);
+        tl.to(el, { ...target, duration: D * 0.75, ease: "power3.out", overwrite: "auto" }, 0.05 + newD * 0.05);
+      } else {
+        // the rest step forward (next) or back (previous) in the deck
+        tl.set(el, { zIndex: 10 - newD }, 0);
+        tl.to(el, { ...target, duration: D * 0.75, ease: "power3.inOut", overwrite: "auto" }, fwd ? D * 0.12 : 0);
+      }
     });
     const incoming = cardRefs.current[inn];
     if (incoming) {
       tl.fromTo(
         incoming.querySelectorAll("[data-stagger]"),
-        { opacity: 0.3, y: 8 },
-        { opacity: 1, y: 0, duration: 0.5, stagger: 0.035, ease: "power2.out", overwrite: "auto" },
-        D * 0.35
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.45, stagger: 0.035, ease: "power2.out", overwrite: "auto" },
+        D * 0.3
       );
     }
     return () => {
@@ -157,7 +161,7 @@ export default function Projects() {
       const stagger = fanRef.current?.querySelectorAll("[data-stagger]");
       if (stagger) gsap.set(stagger, { clearProps: "opacity,transform" });
     };
-  }, [front, posOf, pose, settle]);
+  }, [front, n, depthOf, pose, settle]);
 
   const go = useCallback(
     (dir: number) => {
@@ -166,8 +170,9 @@ export default function Projects() {
     },
     [n]
   );
+  // Dots / clicking a back card: go the short way round
   const bringForward = (i: number) => {
-    dirRef.current = posOf(i, front) > 0 ? 1 : -1;
+    dirRef.current = depthOf(i, front) <= n / 2 ? 1 : -1;
     setFront(i);
   };
 
@@ -214,10 +219,10 @@ export default function Projects() {
           )}
         </div>
 
-        {/* The fan. Card poses are set and animated by GSAP (above). */}
+        {/* The deck. Card poses are set and animated by GSAP (above). */}
         <div
           ref={fanRef}
-          className="fan relative mx-auto max-w-[460px] touch-pan-y pb-8"
+          className="fan relative mx-auto max-w-[460px] touch-pan-y pb-8 pt-12 sm:pt-16"
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") go(1);
             if (e.key === "ArrowLeft") go(-1);
@@ -238,7 +243,7 @@ export default function Projects() {
                 aria-label={p.name}
                 aria-hidden={!isFront}
                 onClick={() => !isFront && bringForward(i)}
-                className={`fan-card ${isFront ? "relative" : "absolute inset-x-0 top-0 h-full cursor-pointer"}`}
+                className={`fan-card ${isFront ? "relative" : "absolute inset-x-0 bottom-8 top-12 cursor-pointer sm:top-16"}`}
               >
                 <Card project={p} isFront={isFront} onView={() => setOpen(i)} />
               </article>
