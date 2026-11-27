@@ -327,7 +327,7 @@ html.custom-cursor * {
    Positions and the swap animation are driven by GSAP; CSS only sets the pivot.
    ───────────────────────────────────────────── */
 .fan-card {
-  transform-origin: 50% 100%;
+  transform-origin: 50% 50%;
   will-change: transform;
 }
 

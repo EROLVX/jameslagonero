@@ -46,13 +46,17 @@ export default function Projects() {
     [n]
   );
 
-  /** Resting pose for a card at a given position */
+  /**
+   * Resting pose for a card at a given position.
+   * Straight stack: no rotation, side cards stay level (vertically centred) and
+   * tuck in close behind the front card, a little smaller and dimmer.
+   */
   const pose = useCallback((pos: number) => {
     const w = fanRef.current?.clientWidth ?? 400;
-    const offset = w * (window.innerWidth >= 640 ? 0.58 : 0.46);
+    const offset = w * (window.innerWidth >= 640 ? 0.4 : 0.3);
     const a = Math.abs(pos);
     const s = spread.current;
-    return { x: pos * offset * s, y: a * 28 * s, rotation: pos * 7 * s, scale: 1 - a * 0.08, opacity: 1 - a * 0.45 };
+    return { x: pos * offset * s, y: 0, rotation: 0, scale: 1 - a * 0.1, opacity: 1 - a * 0.5 };
   }, []);
 
   /** Snap every card to its resting pose (no animation) */
@@ -126,7 +130,7 @@ export default function Projects() {
       const pos = posOf(i, inn);
       const rest = pose(pos);
       if (i === out) {
-        tl.to(el, { y: -22, scale: 0.97, rotation: -dir * 2, duration: 0.22, ease: "power2.out", overwrite: "auto" }, 0)
+        tl.to(el, { y: -14, scale: 0.97, rotation: 0, duration: 0.22, ease: "power2.out", overwrite: "auto" }, 0)
           .set(el, { zIndex: 10 - Math.abs(pos) }, 0.24)
           .to(el, { ...rest, duration: 0.7, ease: "expo.out" }, 0.22);
       } else if (i === inn) {
@@ -165,7 +169,7 @@ export default function Projects() {
     if (drag.current === null || busy.current) return;
     const dx = e.clientX - drag.current;
     const el = cardRefs.current[front];
-    if (el) gsap.set(el, { x: dx * 0.6, rotation: dx * 0.02 });
+    if (el) gsap.set(el, { x: dx * 0.6 });
   };
   const onPointerUp = (e: React.PointerEvent) => {
     if (drag.current === null) return;
