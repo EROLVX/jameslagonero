@@ -26,7 +26,12 @@ Search it for `[` to find every placeholder.
 | Projects | `site.projects`. Each project has `steps` (the scroll story). For screenshots, put images in `public/` and set each step's `image` (e.g. `"/phend-popup.png"`). Empty `image` shows a labelled placeholder frame. |
 | Project links | `links[].href` |
 | Certifications | `site.certifications` (title, issuer, date, verify link) |
-| Experience | `site.experience` |
+| Experience | `site.experience` (year, role, org, optional one-line `text`) |
+| Testimonials | `site.testimonials` (real quotes only, with permission) |
+| CV / résumé | put the PDF in `public/` and set `site.cv` (adds "Résumé ↓" to the menu and "Download CV" in Contact) |
+| GitHub activity | `site.github` = your GitHub username ("" hides it). Refreshes daily. Turn on "Include private contributions" in GitHub settings so private repos count. |
+
+Experience, Certifications and Testimonials stay hidden until they have at least one real (non-`[bracket]`) entry; section numbers adjust automatically.
 | Email + socials | `site.contact` |
 
 Links still in `[BRACKETS]` render as `#`, so nothing breaks before you fill them in.

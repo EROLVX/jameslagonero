@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import Logo from "./Logo";
-import { site, safeHref, isPlaceholder, hasCertifications } from "@/content/site";
+import { site, safeHref, isPlaceholder, hasCredentials, cvHref } from "@/content/site";
 
 /**
  * CONTACT → FOOTER — overlapping sections.
@@ -40,7 +40,8 @@ export default function ContactFooter({ index }: { index: string }) {
   const footerLinks = [
     ...site.nav,
     { label: "Skills", href: "#skills" },
-    ...(hasCertifications ? [{ label: "Certifications", href: "#certifications" }] : []),
+    ...(hasCredentials ? [{ label: "Credentials", href: "#credentials" }] : []),
+    ...(site.github ? [{ label: "GitHub activity", href: "#github" }] : []),
   ];
 
   return (
@@ -67,6 +68,15 @@ export default function ContactFooter({ index }: { index: string }) {
                 <span className="truncate">{contact.email}</span>
                 <span aria-hidden="true">→</span>
               </a>
+              {cvHref && (
+                <a
+                  href={cvHref}
+                  download
+                  className="ml-0 mt-3 inline-flex min-h-12 items-center gap-2 rounded-full border border-line px-6 text-base font-medium text-fg transition-colors hover:border-fg sm:ml-3"
+                >
+                  Download CV <span aria-hidden="true">↓</span>
+                </a>
+              )}
             </div>
             {socials.length > 0 && (
             <ul className="flex flex-wrap gap-x-8 gap-y-2 md:justify-end">

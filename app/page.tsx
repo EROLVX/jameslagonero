@@ -4,20 +4,28 @@ import About from "@/components/About";
 import Skills from "@/components/Skills";
 import TechStack from "@/components/TechStack";
 import Projects from "@/components/Projects";
-import Certifications from "@/components/Certifications";
-import Experience from "@/components/Experience";
+import Testimonials from "@/components/Testimonials";
+import Credentials from "@/components/Credentials";
+import GitHubActivity from "@/components/GitHubActivity";
 import ContactFooter from "@/components/ContactFooter";
 import Reveals from "@/components/Reveals";
-import { hasCertifications, hasExperience } from "@/content/site";
+import { site, hasTestimonials, hasCredentials } from "@/content/site";
+import { getContributions } from "@/lib/github";
 
-/** Page order, banner to footer. Each section lives in /components; all text lives in /content/site.ts. */
-export default function Home() {
-  // Certifications / Experience only show once they have real entries (see content/site.ts),
-  // so section numbers are counted from what's actually on the page.
+/**
+ * Page order, banner to footer. Each section lives in /components; all text lives in /content/site.ts.
+ * Proof first (projects), then trust (kind words, experience & credentials, GitHub activity), then contact.
+ */
+export default async function Home() {
+  // Fetched on the server and refreshed once a day; null hides the section.
+  const github = await getContributions(site.github);
+
+  // Optional sections only show when they have real content, so numbers follow what's on the page.
   let n = 4; // 01 About … 04 Selected work
   const pad = (x: number) => String(x).padStart(2, "0");
-  const certIndex = hasCertifications ? pad(++n) : "";
-  const expIndex = hasExperience ? pad(++n) : "";
+  const testimonialsIndex = hasTestimonials ? pad(++n) : "";
+  const credentialsIndex = hasCredentials ? pad(++n) : "";
+  const githubIndex = github ? pad(++n) : "";
   const contactIndex = pad(++n);
 
   return (
@@ -32,8 +40,9 @@ export default function Home() {
         <Skills />
         <TechStack />
         <Projects />
-        {hasCertifications && <Certifications index={certIndex} />}
-        {hasExperience && <Experience index={expIndex} />}
+        {hasTestimonials && <Testimonials index={testimonialsIndex} />}
+        {hasCredentials && <Credentials index={credentialsIndex} />}
+        {github && <GitHubActivity index={githubIndex} username={site.github} data={github} />}
         <ContactFooter index={contactIndex} />
       </main>
       <Reveals />

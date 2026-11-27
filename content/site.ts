@@ -263,6 +263,11 @@ export const site = {
     },
   ],
 
+  /**
+   * EXPERIENCE & CREDENTIALS (one section; each half shows only when it has a real entry).
+   * Certifications: `verify` is the certificate's public verification URL.
+   * Experience: newest first. `text` is optional (one line on what you did).
+   */
   certifications: [
     { title: "[CERT TITLE]", issuer: "[ISSUER]", date: "[DATE]", verify: "[VERIFY LINK]" },
     { title: "[CERT TITLE]", issuer: "[ISSUER]", date: "[DATE]", verify: "[VERIFY LINK]" },
@@ -270,10 +275,28 @@ export const site = {
   ],
 
   experience: [
-    { year: "[YEAR]", role: "[ROLE]", org: "[ORGANIZATION]" },
-    { year: "[YEAR]", role: "[ROLE]", org: "[ORGANIZATION]" },
-    { year: "[YEAR]", role: "[ROLE]", org: "[ORGANIZATION]" },
+    { year: "[YEAR]", role: "[ROLE]", org: "[ORGANIZATION]", text: "" },
+    { year: "[YEAR]", role: "[ROLE]", org: "[ORGANIZATION]", text: "" },
   ],
+
+  /**
+   * TESTIMONIALS: real quotes only, with the person's permission.
+   * `project` (optional) names the project they're talking about. `photo` (optional) is a path in /public.
+   * The section stays hidden until at least one quote is real.
+   */
+  testimonials: [
+    { quote: "[QUOTE — e.g. from the Dan Eric's owner]", name: "[NAME]", role: "[ROLE, COMPANY]", project: "", photo: "" },
+  ],
+
+  /** CV / résumé: put the PDF in /public (e.g. /public/James-Lagonero-CV.pdf) and set the path. Empty = hidden. */
+  cv: "",
+
+  /**
+   * GITHUB ACTIVITY: your contribution graph, read from your public GitHub profile once a day.
+   * Private repos only count if "Include private contributions on my profile" is on in GitHub settings.
+   * Set to "" to hide the section.
+   */
+  github: "EROLVX",
 
   contact: {
     headline: "Let's build something.",
@@ -306,3 +329,7 @@ export const isPlaceholder = (text: string) => text.trim().startsWith("[");
  */
 export const hasCertifications = site.certifications.some((c) => !isPlaceholder(c.title));
 export const hasExperience = site.experience.some((e) => !isPlaceholder(e.role));
+export const hasCredentials = hasCertifications || hasExperience;
+export const hasTestimonials = site.testimonials.some((t) => !isPlaceholder(t.quote));
+/** CV path, or null when not set */
+export const cvHref: string | null = site.cv && !isPlaceholder(site.cv) ? site.cv : null;

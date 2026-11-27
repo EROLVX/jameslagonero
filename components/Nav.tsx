@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
-import { site, hasCertifications } from "@/content/site";
+import { site, hasCredentials, cvHref } from "@/content/site";
 
 /** Links shown in the phone menu (the desktop bar keeps the short list in site.nav). */
 const MOBILE_LINKS = [
   { label: "Work", href: "#work" },
   { label: "About", href: "#about" },
   { label: "Skills", href: "#skills" },
-  ...(hasCertifications ? [{ label: "Certifications", href: "#certifications" }] : []),
+  ...(hasCredentials ? [{ label: "Credentials", href: "#credentials" }] : []),
   { label: "Contact", href: "#contact" },
 ];
 
@@ -73,6 +73,17 @@ export default function Nav() {
                 </a>
               </li>
             ))}
+            {cvHref && (
+              <li>
+                <a
+                  href={cvHref}
+                  download
+                  className="inline-flex min-h-9 items-center rounded-bl-lg rounded-tr-lg border border-line px-3 text-fg transition-colors hover:border-fg"
+                >
+                  Résumé ↓
+                </a>
+              </li>
+            )}
           </ul>
           <ThemeToggle />
           {/* Phone burger */}
@@ -119,6 +130,16 @@ export default function Nav() {
             </li>
           ))}
         </ul>
+        {cvHref && (
+          <a
+            href={cvHref}
+            download
+            tabIndex={open ? 0 : -1}
+            className="mb-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-bl-xl rounded-tr-xl border border-line px-4 text-base font-medium text-fg"
+          >
+            Download résumé ↓
+          </a>
+        )}
         <p className="text-sm text-muted">
           {site.name.full} — Full-stack developer &amp; designer
         </p>

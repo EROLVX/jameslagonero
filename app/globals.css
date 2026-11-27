@@ -398,3 +398,31 @@ html.custom-cursor * {
     box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.5);
   }
 }
+
+/* GitHub contribution graph (components/GitHubActivity.tsx): square size + gap */
+.gh-graph {
+  --cell: 11px;
+  --gap: 3px;
+}
+@media (min-width: 1024px) {
+  .gh-graph {
+    --cell: 15px;
+    --gap: 4px;
+  }
+}
+.gh-row {
+  display: flex;
+  gap: var(--gap);
+}
+.gh-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.gh-cell {
+  width: var(--cell);
+  height: var(--cell);
+}
+.gh-row > .gh-cell {
+  height: auto;
+}
