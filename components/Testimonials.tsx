@@ -1,5 +1,5 @@
 import SectionLabel from "./SectionLabel";
-import { site, isPlaceholder } from "@/content/site";
+import { site, visible } from "@/content/site";
 
 /**
  * TESTIMONIALS: real quotes from clients, teachers or teammates.
@@ -7,7 +7,7 @@ import { site, isPlaceholder } from "@/content/site";
  * Shown only when content/site.ts has at least one real quote.
  */
 export default function Testimonials({ index }: { index: string }) {
-  const items = site.testimonials.filter((t) => !isPlaceholder(t.quote));
+  const items = site.testimonials.filter((t) => visible(t.quote));
   const single = items.length === 1;
 
   return (
@@ -17,7 +17,9 @@ export default function Testimonials({ index }: { index: string }) {
         <ul className={`grid gap-4 ${single ? "" : "md:grid-cols-2"}`}>
           {items.map((t) => {
             const initials = t.name
-              .split(" ")
+              .replace(/[^\p{L}\s]/gu, "")
+              .trim()
+              .split(/\s+/)
               .map((w) => w[0])
               .join("")
               .slice(0, 2)

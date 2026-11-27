@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { ArrowUpRight, Award } from "lucide-react";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import SectionLabel from "./SectionLabel";
-import { site, safeHref, isPlaceholder, hasCertifications, hasExperience } from "@/content/site";
+import { site, safeHref, isPlaceholder, visible, hasCertifications, hasExperience } from "@/content/site";
 
 /**
  * EXPERIENCE & CREDENTIALS: one section, two halves.
@@ -14,8 +14,8 @@ import { site, safeHref, isPlaceholder, hasCertifications, hasExperience } from 
  */
 export default function Credentials({ index }: { index: string }) {
   const root = useRef<HTMLElement>(null);
-  const experience = site.experience.filter((e) => !isPlaceholder(e.role));
-  const certs = site.certifications.filter((c) => !isPlaceholder(c.title));
+  const experience = site.experience.filter((e) => visible(e.role));
+  const certs = site.certifications.filter((c) => visible(c.title));
   const both = hasExperience && hasCertifications;
   const title = both ? "Experience & credentials" : hasExperience ? "Experience" : "Certifications";
 
@@ -67,7 +67,7 @@ export default function Credentials({ index }: { index: string }) {
               {both && <h3 className="mb-8 text-xs font-medium uppercase tracking-[0.16em] text-muted">Certifications</h3>}
               <ul className={`grid gap-3 ${both ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                 {certs.map((c, i) => {
-                  const canVerify = !isPlaceholder(c.verify);
+                  const canVerify = visible(c.verify);
                   return (
                     <li key={i} data-reveal>
                       <div className="flex items-center gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5">
@@ -78,13 +78,13 @@ export default function Credentials({ index }: { index: string }) {
                           <h4 className="font-semibold leading-snug">{c.title}</h4>
                           <p className="mt-0.5 text-sm text-muted">
                             {c.issuer}
-                            {!isPlaceholder(c.date) ? <span> · {c.date}</span> : null}
+                            {visible(c.date) ? <span> · {c.date}</span> : null}
                           </p>
                         </div>
                         {canVerify && (
                           <a
                             href={safeHref(c.verify)}
-                            target="_blank"
+                            target={isPlaceholder(c.verify) ? undefined : "_blank"}
                             rel="noreferrer"
                             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-medium text-accent-text underline-offset-4 hover:underline"
                           >

@@ -289,7 +289,7 @@ export const site = {
   ],
 
   /** CV / résumé: put the PDF in /public (e.g. /public/James-Lagonero-CV.pdf) and set the path. Empty = hidden. */
-  cv: "",
+  cv: "[CV PDF PATH — e.g. /James-Lagonero-CV.pdf]",
 
   /**
    * GITHUB ACTIVITY: your contribution graph, read from your public GitHub profile once a day.
@@ -327,9 +327,23 @@ export const isPlaceholder = (text: string) => text.trim().startsWith("[");
  * Sections that are still all placeholders are hidden on the live site.
  * Fill in a real entry in this file and the section (and its menu link) comes back by itself.
  */
-export const hasCertifications = site.certifications.some((c) => !isPlaceholder(c.title));
-export const hasExperience = site.experience.some((e) => !isPlaceholder(e.role));
+/**
+ * PLACEHOLDER PREVIEW SWITCH
+ * true  → Kind words, Experience & credentials and the CV buttons show even while they
+ *         still contain [BRACKET] placeholder text (handy for checking the layout).
+ * false → anything still in [brackets] stays hidden (use this before going live
+ *         if you haven't filled them in yet).
+ */
+export const showPlaceholders = true;
+
+/** Keep an entry if it's real, or if placeholders are being previewed */
+export const visible = (text: string) => showPlaceholders || !isPlaceholder(text);
+
+export const hasCertifications = site.certifications.some((c) => visible(c.title));
+export const hasExperience = site.experience.some((e) => visible(e.role));
 export const hasCredentials = hasCertifications || hasExperience;
-export const hasTestimonials = site.testimonials.some((t) => !isPlaceholder(t.quote));
-/** CV path, or null when not set */
-export const cvHref: string | null = site.cv && !isPlaceholder(site.cv) ? site.cv : null;
+export const hasTestimonials = site.testimonials.some((t) => visible(t.quote));
+/** CV link: the real path, "#" while previewing a placeholder, or null (hidden) */
+export const cvHref: string | null = !site.cv ? null : !isPlaceholder(site.cv) ? site.cv : showPlaceholders ? "#" : null;
+/** Only real files get the download attribute */
+export const cvIsReal = !!site.cv && !isPlaceholder(site.cv);

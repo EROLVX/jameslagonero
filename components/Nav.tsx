@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
-import { site, hasCredentials, cvHref } from "@/content/site";
+import { site, hasCredentials, cvHref, cvIsReal } from "@/content/site";
 
 /** Links shown in the phone menu (the desktop bar keeps the short list in site.nav). */
 const MOBILE_LINKS = [
@@ -77,7 +77,7 @@ export default function Nav() {
               <li>
                 <a
                   href={cvHref}
-                  download
+                  download={cvIsReal || undefined}
                   className="inline-flex min-h-9 items-center rounded-bl-lg rounded-tr-lg border border-line px-3 text-fg transition-colors hover:border-fg"
                 >
                   Résumé ↓
@@ -133,7 +133,7 @@ export default function Nav() {
         {cvHref && (
           <a
             href={cvHref}
-            download
+            download={cvIsReal || undefined}
             tabIndex={open ? 0 : -1}
             className="mb-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-bl-xl rounded-tr-xl border border-line px-4 text-base font-medium text-fg"
           >

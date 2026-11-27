@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import Logo from "./Logo";
-import { site, safeHref, isPlaceholder, hasCredentials, cvHref } from "@/content/site";
+import { site, safeHref, isPlaceholder, hasCredentials, cvHref, cvIsReal } from "@/content/site";
 
 /**
  * CONTACT → FOOTER — overlapping sections.
@@ -71,7 +71,7 @@ export default function ContactFooter({ index }: { index: string }) {
               {cvHref && (
                 <a
                   href={cvHref}
-                  download
+                  download={cvIsReal || undefined}
                   className="ml-0 mt-3 inline-flex min-h-12 items-center gap-2 rounded-full border border-line px-6 text-base font-medium text-fg transition-colors hover:border-fg sm:ml-3"
                 >
                   Download CV <span aria-hidden="true">↓</span>
