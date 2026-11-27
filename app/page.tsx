@@ -9,6 +9,7 @@ import Credentials from "@/components/Credentials";
 import GitHubActivity from "@/components/GitHubActivity";
 import ContactFooter from "@/components/ContactFooter";
 import Reveals from "@/components/Reveals";
+import Tour from "@/components/Tour";
 import { site, hasTestimonials, hasCredentials } from "@/content/site";
 import { getContributions } from "@/lib/github";
 
@@ -46,6 +47,7 @@ export default async function Home() {
         <ContactFooter index={contactIndex} />
       </main>
       <Reveals />
+      <Tour />
     </>
   );
 }

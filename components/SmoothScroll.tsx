@@ -37,6 +37,8 @@ export default function SmoothScroll() {
     // Keep ScrollTrigger in step with Lenis, and drive Lenis from GSAP's ticker
     // so both update in the same frame (no double-RAF jitter).
     lenis.on("scroll", ScrollTrigger.update);
+    // The guided tour (Tour.tsx) scrolls the page through Lenis so it stays smooth
+    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
@@ -52,6 +54,7 @@ export default function SmoothScroll() {
       window.removeEventListener("scroll-unlock", start);
       window.removeEventListener("load", refresh);
       gsap.ticker.remove(tick);
+      delete (window as unknown as { __lenis?: Lenis }).__lenis;
       lenis.destroy();
     };
   }, []);

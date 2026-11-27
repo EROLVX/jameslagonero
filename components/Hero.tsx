@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import SmokeReveal from "./SmokeReveal";
-import TouchGuide from "./TouchGuide";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import { site } from "@/content/site";
 
@@ -143,8 +142,6 @@ export default function Hero() {
           </p>
         </div>
 
-        {/* Phones only, first visit: a ghost cursor shows off the photo effect */}
-        <TouchGuide />
       </div>
 
       {/* Dims the hero as About slides over it */}
