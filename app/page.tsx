@@ -21,7 +21,7 @@ export default async function Home() {
   const github = await getContributions(site.github);
 
   // Optional sections only show when they have real content, so numbers follow what's on the page.
-  let n = 4; // 01 About … 04 Selected work
+  let n = 4; // 01 About … 04 Projects
   const pad = (x: number) => String(x).padStart(2, "0");
   const testimonialsIndex = hasTestimonials ? pad(++n) : "";
   const credentialsIndex = hasCredentials ? pad(++n) : "";

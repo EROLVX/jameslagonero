@@ -203,7 +203,7 @@ export default function Projects() {
     <section id="work" ref={root} aria-labelledby="work-title" className="relative z-10 overflow-hidden bg-bg px-4 py-24 sm:px-6 sm:py-32 lg:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-end justify-between gap-6">
-          <SectionLabel index="04" title="Selected work" id="work-title" />
+          <SectionLabel index="04" title="Projects" id="work-title" />
           {/* Arrows: tablet & desktop only. Phones swipe instead (see SwipeGuide). */}
           {n > 1 && (
             <div className="mb-12 hidden items-center gap-2 sm:mb-16 sm:flex">
@@ -591,7 +591,7 @@ function AllProjectsPanel({ onClose, onPick }: { onClose: () => void; onPick: (i
       onClose={onClose}
       header={
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Selected work</p>
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Projects</p>
           <h2 className="text-xl font-bold tracking-[-0.02em] sm:text-2xl">
             All projects <span className="text-muted">({projects.length})</span>
           </h2>

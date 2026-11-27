@@ -92,7 +92,7 @@ export const site = {
   ],
 
   /**
-   * Projects show as cards (Selected work). "View project" opens the details panel
+   * Projects show as cards (Projects section). "View project" opens the details panel
    * with the step-by-step story.
    *  - logo:     app logo image in /public (shown on the card); `icon` is the fallback
    *  - icon:     "shield" | "icecream" (used only when there's no logo)
